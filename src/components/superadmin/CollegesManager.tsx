@@ -42,6 +42,13 @@ export default function CollegesManager() {
 
   if (loading) return <div style={{ padding: '2rem', textAlign: 'center' }}>Loading colleges...</div>;
 
+  const formatPrograms = (programs?: Array<{ degree: string; branches: string[] }>) => {
+    if (!programs || programs.length === 0) return '—';
+    return programs
+      .map((p) => `${p.degree}${p.branches?.length ? ` (${p.branches.join(', ')})` : ''}`)
+      .join(' | ');
+  };
+
   return (
     <div className="card">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
@@ -54,7 +61,11 @@ export default function CollegesManager() {
           <thead>
             <tr>
               <th>Institution Name</th>
+              <th>College Code</th>
               <th>Email</th>
+              <th>Phone</th>
+              <th>Area</th>
+              <th>Programs</th>
               <th>Status</th>
               <th>Joined Date</th>
               <th>Actions</th>
@@ -62,14 +73,18 @@ export default function CollegesManager() {
           </thead>
           <tbody>
             {colleges.length === 0 ? (
-              <tr><td colSpan={5} style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>No colleges registered yet.</td></tr>
+              <tr><td colSpan={9} style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>No colleges registered yet.</td></tr>
             ) : (
               colleges.map((c) => (
                 <tr key={c._id}>
                   <td>
                     <div style={{ fontWeight: 600 }}>{c.name}</div>
                   </td>
+                  <td>{c.collegeProfile?.code || '—'}</td>
                   <td>{c.email}</td>
+                  <td>{c.collegeProfile?.contactPhone || '—'}</td>
+                  <td>{c.collegeProfile?.area || '—'}</td>
+                  <td style={{ minWidth: 220 }}>{formatPrograms(c.collegeProfile?.programs)}</td>
                   <td>
                     <span className={`badge ${c.isActive ? 'badge-success' : 'badge-danger'}`}>
                       {c.isActive ? 'Active' : 'Suspended'}

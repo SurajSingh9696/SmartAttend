@@ -6,9 +6,17 @@ import bcrypt from 'bcryptjs';
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { name, email, password } = body;
+    const {
+      name,
+      email,
+      password,
+      collegeCode,
+      collegePhone,
+      collegeArea,
+      collegePrograms,
+    } = body;
 
-    if (!name || !email || !password) {
+    if (!name || !email || !password || !collegeCode || !collegePhone || !collegeArea || !Array.isArray(collegePrograms)) {
       return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
     }
 
@@ -26,6 +34,13 @@ export async function POST(req: Request) {
       email,
       password: hashedPassword,
       role: 'admin', // Force role to admin for public registration
+      collegeProfile: {
+        code: collegeCode,
+        contactEmail: email,
+        contactPhone: collegePhone,
+        area: collegeArea,
+        programs: collegePrograms,
+      },
       isActive: true,
     });
 

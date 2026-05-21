@@ -5,6 +5,7 @@ import { connectDB } from '@/lib/db';
 import Student from '@/models/Student';
 import Attendance from '@/models/Attendance';
 import Timetable from '@/models/Timetable';
+import { AlertTriangle, ShieldAlert } from 'lucide-react';
 
 const STATUS_COLOR: Record<string, string> = {
   present: 'badge-success', absent: 'badge-danger',
@@ -81,13 +82,13 @@ export default async function HistoryPage() {
 
         {pct < 75 && total > 0 && (
           <div className="alert alert-warning" style={{ marginBottom: '1.5rem' }}>
-            ⚠️ Your attendance is below 75%. You need {Math.ceil((0.75 * total - present) / 0.25)} more classes to meet the requirement.
+            <AlertTriangle className="icon-inline" /> Your attendance is below 75%. You need {Math.ceil((0.75 * total - present) / 0.25)} more classes to meet the requirement.
           </div>
         )}
 
         {flagged > 0 && (
           <div className="alert alert-danger" style={{ marginBottom: '1.5rem' }}>
-            🚨 You have {flagged} flagged attendance record{flagged > 1 ? 's' : ''} under review. Contact admin if you believe this is an error.
+            <ShieldAlert className="icon-inline" /> You have {flagged} flagged attendance record{flagged > 1 ? 's' : ''} under review. Contact admin if you believe this is an error.
           </div>
         )}
 

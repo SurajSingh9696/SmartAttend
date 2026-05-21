@@ -101,7 +101,7 @@ export default async function AdminDashboard() {
               <Link href="/admin/fraud" className="btn btn-secondary btn-sm">View All</Link>
             </div>
             {recentFraud.length === 0 ? (
-              <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '1.5rem 0' }}>No fraud flags today 🎉</p>
+              <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '1.5rem 0' }}>No fraud flags today.</p>
             ) : (
               recentFraud.map((f, i) => (
                 <div key={i} style={{ padding: '0.875rem', background: 'rgba(244,63,94,0.05)', border: '1px solid rgba(244,63,94,0.15)', borderRadius: 'var(--radius-md)', marginBottom: '0.75rem' }}>

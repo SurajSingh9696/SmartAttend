@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
+import { ArrowLeft, AlertTriangle, CheckCircle2, Minus, Users2 } from 'lucide-react';
 
 interface LiveEntry {
   id: string;
@@ -82,8 +83,8 @@ export default function LiveClassView({ classId }: { classId: string }) {
   return (
     <div className="main-content animate-fade-in">
       <div className="page-header">
-        <button onClick={() => router.back()} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', marginBottom: '0.75rem', fontSize: '0.875rem' }}>
-          ← Back to Dashboard
+        <button onClick={() => router.back()} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', marginBottom: '0.75rem', fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+          <ArrowLeft className="icon-muted" /> Back to Dashboard
         </button>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
           <div>
@@ -105,13 +106,13 @@ export default function LiveClassView({ classId }: { classId: string }) {
       {/* Stats */}
       <div className="grid-4" style={{ marginBottom: '1.5rem' }}>
         {[
-          { label: 'Total Enrolled', value: total, color: 'var(--accent-light)', icon: '👥' },
-          { label: 'Present', value: present, color: 'var(--emerald)', icon: '✅' },
-          { label: 'Absent', value: Math.max(0, total - present - flagged), color: 'var(--text-muted)', icon: '—' },
-          { label: 'Flagged', value: flagged, color: 'var(--amber)', icon: '⚠️' },
+          { label: 'Total Enrolled', value: total, color: 'var(--accent-light)', Icon: Users2 },
+          { label: 'Present', value: present, color: 'var(--emerald)', Icon: CheckCircle2 },
+          { label: 'Absent', value: Math.max(0, total - present - flagged), color: 'var(--text-muted)', Icon: Minus },
+          { label: 'Flagged', value: flagged, color: 'var(--amber)', Icon: AlertTriangle },
         ].map(s => (
           <div key={s.label} className="stat-card">
-            <div style={{ fontSize: '1.5rem' }}>{s.icon}</div>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.25rem' }}><s.Icon className="icon-muted" /></div>
             <div className="stat-value" style={{ color: s.color }}>{s.value}</div>
             <div className="stat-label">{s.label}</div>
           </div>
@@ -137,7 +138,9 @@ export default function LiveClassView({ classId }: { classId: string }) {
           <h3>Live Attendance Feed</h3>
           <div style={{ display: 'flex', gap: '0.5rem' }}>
             <button id="live-filter-all" className={`btn btn-sm ${filter === 'all' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setFilter('all')}>All ({feed.length})</button>
-            <button id="live-filter-flagged" className={`btn btn-sm ${filter === 'flagged' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setFilter('flagged')}>⚠ Flagged ({flagged})</button>
+            <button id="live-filter-flagged" className={`btn btn-sm ${filter === 'flagged' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setFilter('flagged')}>
+              <AlertTriangle className="icon-inline" /> Flagged ({flagged})
+            </button>
           </div>
         </div>
         <div className="table-wrapper" style={{ border: 'none', borderRadius: 0 }}>

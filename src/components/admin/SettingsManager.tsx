@@ -1,8 +1,11 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
+import { Building2, Clock, QrCode, MapPin, ShieldAlert, Save } from 'lucide-react';
 
 export default function SettingsPage() {
+  const [collegeProfile, setCollegeProfile] = useState<any | null>(null);
+  const [profileLoading, setProfileLoading] = useState(true);
   const [windowBefore, setWindowBefore] = useState(10);
   const [windowAfter, setWindowAfter] = useState(5);
   const [geoRadius, setGeoRadius] = useState(100);
@@ -12,6 +15,30 @@ export default function SettingsPage() {
   const [vpnBlocking, setVpnBlocking] = useState(true);
   const [faceRequired, setFaceRequired] = useState(true);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const loadProfile = async () => {
+      try {
+        const res = await fetch('/api/admin/college-profile');
+        if (res.ok) {
+          const data = await res.json();
+          setCollegeProfile(data.college);
+        }
+      } catch (err) {
+        console.error('Failed to load college profile:', err);
+      } finally {
+        setProfileLoading(false);
+      }
+    };
+    loadProfile();
+  }, []);
+
+  const formatPrograms = (programs?: Array<{ degree: string; branches: string[] }>) => {
+    if (!programs || programs.length === 0) return '—';
+    return programs
+      .map((p) => `${p.degree}${p.branches?.length ? ` (${p.branches.join(', ')})` : ''}`)
+      .join(' | ');
+  };
 
   async function save() {
     setSaving(true);
@@ -23,14 +50,54 @@ export default function SettingsPage() {
   return (
     <div className="main-content animate-fade-in">
       <div className="page-header">
-        <h1>⚙️ System Settings</h1>
+        <h1 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <ShieldAlert className="icon-muted" /> System Settings
+        </h1>
         <p>Configure automation engine parameters — changes apply immediately</p>
+      </div>
+
+      <div className="card" style={{ marginBottom: '1.5rem' }}>
+        <h3 style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <Building2 className="icon-muted" /> College Profile
+        </h3>
+        {profileLoading ? (
+          <div style={{ color: 'var(--text-muted)' }}>Loading college profile...</div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+            <div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>College Name</div>
+              <div style={{ fontWeight: 600 }}>{collegeProfile?.name || '—'}</div>
+            </div>
+            <div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>College Code</div>
+              <div style={{ fontWeight: 600 }}>{collegeProfile?.collegeProfile?.code || '—'}</div>
+            </div>
+            <div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>College Email</div>
+              <div style={{ fontWeight: 600 }}>{collegeProfile?.collegeProfile?.contactEmail || collegeProfile?.email || '—'}</div>
+            </div>
+            <div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>College Phone</div>
+              <div style={{ fontWeight: 600 }}>{collegeProfile?.collegeProfile?.contactPhone || '—'}</div>
+            </div>
+            <div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>College Area</div>
+              <div style={{ fontWeight: 600 }}>{collegeProfile?.collegeProfile?.area || '—'}</div>
+            </div>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Programs & Branches</div>
+              <div style={{ fontWeight: 600 }}>{formatPrograms(collegeProfile?.collegeProfile?.programs)}</div>
+            </div>
+          </div>
+        )}
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
         {/* Attendance Window */}
         <div className="card">
-          <h3 style={{ marginBottom: '1.25rem' }}>⏱️ Attendance Window</h3>
+          <h3 style={{ marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Clock className="icon-muted" /> Attendance Window
+          </h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             <div className="form-group">
               <label className="form-label">Open Before Class Start (minutes)</label>
@@ -59,7 +126,9 @@ export default function SettingsPage() {
 
         {/* QR Settings */}
         <div className="card">
-          <h3 style={{ marginBottom: '1.25rem' }}>🔲 QR Configuration</h3>
+          <h3 style={{ marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <QrCode className="icon-muted" /> QR Configuration
+          </h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             <div className="form-group">
               <label className="form-label">QR Refresh Interval (seconds)</label>
@@ -95,7 +164,9 @@ export default function SettingsPage() {
 
         {/* Geo Settings */}
         <div className="card">
-          <h3 style={{ marginBottom: '1.25rem' }}>📍 Geo-fencing</h3>
+          <h3 style={{ marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <MapPin className="icon-muted" /> Geo-fencing
+          </h3>
           <div className="form-group" style={{ marginBottom: '1.25rem' }}>
             <label className="form-label">Campus Radius (meters)</label>
             <input className="input" type="number" min={20} max={500} value={geoRadius} onChange={e => setGeoRadius(+e.target.value)} />
@@ -109,7 +180,9 @@ export default function SettingsPage() {
 
         {/* Risk Thresholds */}
         <div className="card">
-          <h3 style={{ marginBottom: '1.25rem' }}>🧠 Fraud Risk Thresholds</h3>
+          <h3 style={{ marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <ShieldAlert className="icon-muted" /> Fraud Risk Thresholds
+          </h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             <div className="form-group">
               <label className="form-label">Suspicious Threshold (flag for review)</label>
@@ -136,7 +209,7 @@ export default function SettingsPage() {
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1.5rem' }}>
         <button className="btn btn-primary btn-lg" onClick={save} disabled={saving}>
-          {saving ? <><span className="spinner" /> Saving...</> : '💾 Save & Apply Settings'}
+          {saving ? <><span className="spinner" /> Saving...</> : <><Save className="icon-inline" /> Save & Apply Settings</>}
         </button>
       </div>
     </div>

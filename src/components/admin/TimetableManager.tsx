@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
+import { Clock, Zap } from 'lucide-react';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const TIMES = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
@@ -134,7 +135,9 @@ export default function TimetableManager() {
     <div className="main-content animate-fade-in">
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h1>🕒 Timetable Management</h1>
+          <h1 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Clock className="icon-muted" /> Timetable Management
+          </h1>
           <p>Visual timetable — drives the entire attendance automation engine</p>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
@@ -146,7 +149,7 @@ export default function TimetableManager() {
       </div>
 
       <div className="alert alert-info" style={{ marginBottom: '1.5rem' }}>
-        <span>⚡</span>
+        <span><Zap className="icon-muted" /></span>
         <div>Timetable changes take effect <strong>immediately</strong>. The cron scheduler reads this table every minute to open/close attendance windows automatically.</div>
       </div>
 

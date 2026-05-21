@@ -2,6 +2,7 @@
 import { useState, useRef, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import Papa from 'papaparse';
+import { FileText, Upload, Users2, GraduationCap, Presentation } from 'lucide-react';
 
 type TabType = 'students' | 'teachers';
 
@@ -109,17 +110,21 @@ export default function UsersManager() {
   return (
     <div className="main-content animate-fade-in">
       <div className="page-header">
-        <h1>👥 User Management</h1>
+        <h1 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <Users2 className="icon-muted" /> User Management
+        </h1>
         <p>Bulk import students and teachers via CSV upload</p>
       </div>
 
       {/* Upload Section */}
       <div className="card" style={{ marginBottom: '2rem' }}>
-        <h3 style={{ marginBottom: '1rem' }}>📥 Bulk CSV Upload</h3>
+        <h3 style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <Upload className="icon-muted" /> Bulk CSV Upload
+        </h3>
         <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem' }}>
           {(['students', 'teachers'] as TabType[]).map(t => (
             <button key={t} className={`btn ${tab === t ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab(t)}>
-              {t === 'students' ? '🎓 Students CSV' : '👨‍🏫 Teachers CSV'}
+              {t === 'students' ? <><GraduationCap className="icon-inline" /> Students CSV</> : <><Presentation className="icon-inline" /> Teachers CSV</>}
             </button>
           ))}
         </div>
@@ -134,7 +139,7 @@ export default function UsersManager() {
           onMouseEnter={e => (!uploading && (e.currentTarget.style.borderColor = 'var(--accent)'))}
           onMouseLeave={e => (!uploading && (e.currentTarget.style.borderColor = 'var(--glass-border)'))}>
           <input ref={fileRef} type="file" accept=".csv" style={{ display: 'none' }} onChange={handleFileChange} />
-          <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}>📄</div>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.75rem' }}><FileText className="icon-muted" /></div>
           <div style={{ fontWeight: 600, marginBottom: '0.25rem' }}>
             {uploading ? 'Processing...' : `Drop your ${tab === 'students' ? 'students' : 'teachers'} CSV here`}
           </div>
@@ -142,7 +147,7 @@ export default function UsersManager() {
         </div>
 
         <div className="alert alert-info">
-          <span>📋</span>
+          <span><FileText className="icon-muted" /></span>
           <div>
             <strong>Required columns:</strong>{' '}
             {tab === 'students'

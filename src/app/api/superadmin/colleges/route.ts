@@ -12,7 +12,7 @@ export async function GET() {
 
     await connectDB();
     const colleges = await User.find({ role: 'admin' })
-      .select('name email isActive createdAt')
+      .select('name email isActive createdAt collegeProfile')
       .sort({ createdAt: -1 });
 
     return NextResponse.json({ colleges }, { status: 200 });

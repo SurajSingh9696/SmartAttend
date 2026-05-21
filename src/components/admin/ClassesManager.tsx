@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
+import { School } from 'lucide-react';
 
 interface ClassData {
   _id: string;
@@ -91,7 +92,7 @@ export default function ClassesManager() {
         <div style={{ padding: '3rem', textAlign: 'center' }}><span className="spinner" /> Loading classes...</div>
       ) : classes.length === 0 ? (
         <div className="card" style={{ textAlign: 'center', padding: '3rem' }}>
-          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🏫</div>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}><School className="icon-muted" /></div>
           <h3>No classes found</h3>
           <p style={{ color: 'var(--text-muted)' }}>Get started by creating your first class section.</p>
           <button className="btn btn-primary" style={{ marginTop: '1rem' }} onClick={() => setShowModal(true)}>+ Create Class</button>
