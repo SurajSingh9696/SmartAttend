@@ -5,6 +5,7 @@ import { connectDB } from '@/lib/db';
 import Student from '@/models/Student';
 import Timetable from '@/models/Timetable';
 import Attendance from '@/models/Attendance';
+import { syncAttendanceWindows } from '@/lib/attendance-sync';
 
 export async function GET() {
   const session = await auth();
@@ -13,12 +14,11 @@ export async function GET() {
   }
 
   await connectDB();
+  await syncAttendanceWindows();
 
-  // Find the student record
   const student = await Student.findOne({ userId: session.user.id }).lean();
   if (!student) return NextResponse.json({ error: 'Student not found' }, { status: 404 });
 
-  // Today's timetable slots for this student's class
   const today = new Date().getDay();
   const todaySlots = await Timetable.find({
     classId: student.classId,
@@ -28,7 +28,6 @@ export async function GET() {
     .populate('teacherId', 'userId')
     .lean();
 
-  // For each slot, check if student already marked attendance today
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
 
@@ -40,7 +39,6 @@ export async function GET() {
 
   const markedSet = new Set(markedIds.map((id: mongoose.Types.ObjectId) => id.toString()));
 
-  // Determine status for each slot
   const now = new Date();
   const classes = todaySlots.map(slot => {
     const isOpen = !!(
@@ -67,7 +65,6 @@ export async function GET() {
     };
   });
 
-  // Overall attendance stats
   const allAttendance = await Attendance.find({ studentId: student._id }).lean();
   const total = allAttendance.length;
   const present = allAttendance.filter(a => a.status === 'present').length;

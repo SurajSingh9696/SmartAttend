@@ -5,6 +5,7 @@ import Teacher from '@/models/Teacher';
 import Timetable from '@/models/Timetable';
 import Attendance from '@/models/Attendance';
 import Class from '@/models/Class';
+import { syncAttendanceWindows } from '@/lib/attendance-sync';
 
 export async function GET() {
   const session = await auth();
@@ -13,8 +14,9 @@ export async function GET() {
   }
 
   await connectDB();
+  await syncAttendanceWindows();
 
-  const teacher = await Teacher.findOne({ $or: [{ userId: session.user.id }, { classIds: { $exists: true } }], userId: session.user.id }).lean();
+  const teacher = await Teacher.findOne({ userId: session.user.id }).lean();
   if (!teacher) return NextResponse.json({ error: 'Teacher not found' }, { status: 404 });
 
   const today = new Date().getDay();
@@ -27,7 +29,6 @@ export async function GET() {
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
 
-  // For each slot, count attendance
   const classes = await Promise.all(
     todaySlots.map(async slot => {
       const [presentCount, flaggedCount, cls] = await Promise.all([
@@ -36,7 +37,8 @@ export async function GET() {
         Class.findById(slot.classId).lean(),
       ]);
 
-      const total = (cls as any)?.totalStudents ?? 0;
+      const clsDoc = cls as { name?: string; totalStudents?: number } | null;
+      const total = clsDoc?.totalStudents ?? 0;
       const now = new Date();
       const isOpen = !!(
         slot.attendanceWindowOpen &&
@@ -49,7 +51,7 @@ export async function GET() {
       return {
         id: slot._id.toString(),
         subject: slot.subject,
-        class: (cls as any)?.name || 'Unknown',
+        class: clsDoc?.name || 'Unknown',
         room: slot.room,
         startTime: slot.startTime,
         endTime: slot.endTime,
@@ -61,7 +63,6 @@ export async function GET() {
     })
   );
 
-  // Summary stats
   const totalStudents = classes.reduce((a, c) => a + c.present, 0);
   const totalFlagged = classes.reduce((a, c) => a + c.flagged, 0);
   const totalPossible = classes.reduce((a, c) => a + c.total, 0);

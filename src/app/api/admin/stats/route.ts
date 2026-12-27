@@ -4,7 +4,14 @@ import { connectDB } from '@/lib/db';
 import Attendance from '@/models/Attendance';
 import User from '@/models/User';
 import Class from '@/models/Class';
-import Student from '@/models/Student';
+
+interface PopulatedFraud {
+  studentId?: { userId?: { name?: string } };
+  classId?: { name?: string };
+  flagReason?: string;
+  riskScore?: number;
+  timestamp?: Date;
+}
 
 export async function GET() {
   const session = await auth();
@@ -32,7 +39,7 @@ export async function GET() {
     .populate('classId', 'name')
     .lean();
 
-  const fraudList = recentFlags.map((f: any) => ({
+  const fraudList = (recentFlags as PopulatedFraud[]).map((f) => ({
     student: f.studentId?.userId?.name || 'Unknown',
     class: f.classId?.name || 'Unknown',
     reason: f.flagReason || 'Suspicious activity',

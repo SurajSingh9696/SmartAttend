@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     });
 
     return NextResponse.json({ message: 'College registered successfully' }, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Registration Error:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }

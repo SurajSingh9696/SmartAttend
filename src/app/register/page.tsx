@@ -2,23 +2,14 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import toast from 'react-hot-toast';
 import ThemeToggle from '@/components/shared/ThemeToggle';
+import { ArrowLeft, ArrowRight, Building2, Check, Eye, EyeOff, X } from 'lucide-react';
 
 const DEGREE_OPTIONS = [
-  'B.Tech',
-  'B.E',
-  'B.Sc',
-  'B.Com',
-  'BBA',
-  'BA',
-  'BCA',
-  'MBA',
-  'M.Tech',
-  'M.Sc',
-  'MCA',
-  'Diploma',
-  'PhD',
+  'B.Tech', 'B.E', 'B.Sc', 'B.Com', 'BBA', 'BA', 'BCA',
+  'MBA', 'M.Tech', 'M.Sc', 'MCA', 'Diploma', 'PhD',
 ];
 
 const BRANCH_OPTIONS: Record<string, string[]> = {
@@ -56,7 +47,7 @@ export default function RegisterPage() {
   const addDegree = (degree: string) => {
     if (!degree) return;
     if (degrees.includes(degree)) {
-      toast('Degree already added.');
+      toast('Degree already added');
       return;
     }
     setDegrees((prev) => [...prev, degree]);
@@ -86,7 +77,7 @@ export default function RegisterPage() {
 
   const validateStep1 = () => {
     if (!collegeName.trim() || !collegeCode.trim() || !collegeEmail.trim() || !collegePhone.trim() || !collegeArea.trim()) {
-      toast.error('Please complete all college details.');
+      toast.error('Please complete all institution details.');
       return false;
     }
     if (degrees.length === 0) {
@@ -99,7 +90,7 @@ export default function RegisterPage() {
   const validateStep2 = () => {
     const missing = degrees.find((deg) => (branchesByDegree[deg] || []).length === 0);
     if (missing) {
-      toast.error(`Please select branches for ${missing}.`);
+      toast.error(`Please select at least one branch for ${missing}.`);
       return false;
     }
     return true;
@@ -130,7 +121,6 @@ export default function RegisterPage() {
     if (!validateStep3()) return;
 
     setLoading(true);
-    
     try {
       const collegePrograms = degrees.map((degree) => ({
         degree,
@@ -150,18 +140,17 @@ export default function RegisterPage() {
           collegePrograms,
         }),
       });
-      
+
       const data = await res.json();
-      
       if (!res.ok) {
         toast.error(data.error || 'Registration failed');
         setLoading(false);
         return;
       }
-      
-      toast.success('College account created successfully! Please log in.');
+
+      toast.success('Institution registered successfully. Please sign in.');
       router.push('/login');
-    } catch (error) {
+    } catch {
       toast.error('Network error. Please try again later.');
       setLoading(false);
     }
@@ -169,33 +158,48 @@ export default function RegisterPage() {
 
   return (
     <div className="auth-page">
-      {/* Floating theme toggle */}
+      <div style={{ position: 'fixed', top: '1rem', left: '1rem', zIndex: 200 }}>
+        <Link href="/" className="btn btn-secondary btn-sm">
+          <ArrowLeft size={14} /> Back to Home
+        </Link>
+      </div>
       <div style={{ position: 'fixed', top: '1rem', right: '1rem', zIndex: 200 }}>
         <ThemeToggle />
       </div>
 
       <div className="auth-card auth-card-wide">
-        {/* Logo */}
-        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-          <div style={{
-            width: 56, height: 56, borderRadius: '16px',
-            background: 'transparent',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            margin: '0 auto 1rem',
-          }}>
-            <img src="/logo.jpg" alt="SmartAttend Logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-          </div>
-          <h1 style={{ fontSize: '1.6rem', fontWeight: 800 }}>Register College</h1>
-          <p style={{ fontSize: '0.875rem', marginTop: '0.25rem', color: 'var(--text-muted)' }}>
-            Set up your institution profile and administrator access
+        <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
+          <Link
+            href="/"
+            style={{
+              width: 52,
+              height: 52,
+              borderRadius: '14px',
+              overflow: 'hidden',
+              border: '1px solid var(--glass-border)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: '1rem',
+            }}
+          >
+            <Image src="/logo.jpg" alt="SmartAttend Logo" width={52} height={52} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          </Link>
+          <h1 style={{ fontSize: '1.55rem', fontWeight: 700 }}>
+            Register <span className="serif-accent">Institution</span>
+          </h1>
+          <p style={{ fontSize: '0.86rem', marginTop: '0.25rem', color: 'var(--text-muted)' }}>
+            Configure your college profile and administrative credentials
           </p>
         </div>
 
         <form onSubmit={handleRegister} className="register-form">
           <div className="register-step-row">
-            <span className="badge badge-info">Step {step} of 3</span>
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-              {step === 1 ? 'College details' : step === 2 ? 'Programs & branches' : 'Security'}
+            <span className="badge badge-accent">
+              <Building2 size={12} /> Step {step} of 3
+            </span>
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+              {step === 1 ? 'Institution details' : step === 2 ? 'Programs & branches' : 'Administrator security'}
             </span>
           </div>
 
@@ -207,7 +211,7 @@ export default function RegisterPage() {
                   id="register-college-name"
                   className="input"
                   type="text"
-                  placeholder="e.g. Example University"
+                  placeholder="e.g. National Institute of Technology"
                   value={collegeName}
                   onChange={e => setCollegeName(e.target.value)}
                   required
@@ -218,9 +222,9 @@ export default function RegisterPage() {
                 <label className="form-label" htmlFor="register-college-code">College Code</label>
                 <input
                   id="register-college-code"
-                  className="input"
+                  className="input mono"
                   type="text"
-                  placeholder="e.g. EXU-001"
+                  placeholder="e.g. NIT-001"
                   value={collegeCode}
                   onChange={e => setCollegeCode(e.target.value)}
                   required
@@ -228,12 +232,12 @@ export default function RegisterPage() {
               </div>
 
               <div className="form-group">
-                <label className="form-label" htmlFor="register-college-email">College Email</label>
+                <label className="form-label" htmlFor="register-college-email">Official Email</label>
                 <input
                   id="register-college-email"
                   className="input"
                   type="email"
-                  placeholder="contact@university.edu"
+                  placeholder="admin@university.edu"
                   value={collegeEmail}
                   onChange={e => setCollegeEmail(e.target.value)}
                   autoComplete="email"
@@ -242,12 +246,12 @@ export default function RegisterPage() {
               </div>
 
               <div className="form-group">
-                <label className="form-label" htmlFor="register-college-phone">College Phone</label>
+                <label className="form-label" htmlFor="register-college-phone">Contact Phone</label>
                 <input
                   id="register-college-phone"
                   className="input"
                   type="tel"
-                  placeholder="e.g. +1 555 0123"
+                  placeholder="e.g. +91 98765 43210"
                   value={collegePhone}
                   onChange={e => setCollegePhone(e.target.value)}
                   required
@@ -255,12 +259,12 @@ export default function RegisterPage() {
               </div>
 
               <div className="form-group span-2">
-                <label className="form-label" htmlFor="register-college-area">College Area</label>
+                <label className="form-label" htmlFor="register-college-area">Campus Location / Area</label>
                 <input
                   id="register-college-area"
                   className="input"
                   type="text"
-                  placeholder="e.g. Downtown Campus"
+                  placeholder="e.g. North Academic Campus, Sector 14"
                   value={collegeArea}
                   onChange={e => setCollegeArea(e.target.value)}
                   required
@@ -268,10 +272,10 @@ export default function RegisterPage() {
               </div>
 
               <div className="form-group span-2">
-                <label className="form-label" htmlFor="register-degrees">College Courses (Degrees)</label>
+                <label className="form-label" htmlFor="register-degrees">Degree Programs Offered</label>
                 <select
                   id="register-degrees"
-                  className="input"
+                  className="select"
                   value={degreeInput}
                   onChange={(e) => {
                     const value = e.target.value;
@@ -279,9 +283,8 @@ export default function RegisterPage() {
                     addDegree(value);
                     setDegreeInput('');
                   }}
-                  required
                 >
-                  <option value="">Select a degree</option>
+                  <option value="">Select a degree program to add</option>
                   {DEGREE_OPTIONS.map((degree) => (
                     <option key={degree} value={degree}>{degree}</option>
                   ))}
@@ -296,21 +299,18 @@ export default function RegisterPage() {
                           onClick={() => removeDegree(degree)}
                           aria-label={`Remove ${degree}`}
                         >
-                          ×
+                          <X size={12} />
                         </button>
                       </span>
                     ))}
                   </div>
                 )}
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                  Select a degree to add it. Repeat to add more.
-                </div>
               </div>
             </div>
           )}
 
           {step === 2 && (
-            <>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               {degrees.map((degree) => (
                 <div key={degree} className="form-group">
                   <label className="form-label">Branches for {degree}</label>
@@ -324,18 +324,18 @@ export default function RegisterPage() {
                             checked={checked}
                             onChange={() => toggleBranch(degree, branch)}
                           />
-                          {branch}
+                          <span>{branch}</span>
                         </label>
                       );
                     })}
                   </div>
                 </div>
               ))}
-            </>
+            </div>
           )}
 
           {step === 3 && (
-            <>
+            <div className="register-grid">
               <div className="form-group">
                 <label className="form-label" htmlFor="register-password">Password</label>
                 <div style={{ position: 'relative' }}>
@@ -343,7 +343,7 @@ export default function RegisterPage() {
                     id="register-password"
                     className="input"
                     type={showPassword ? 'text' : 'password'}
-                    placeholder="••••••••"
+                    placeholder="Minimum 6 characters"
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     style={{ paddingRight: '2.5rem' }}
@@ -354,24 +354,21 @@ export default function RegisterPage() {
                     type="button"
                     onClick={() => setShowPassword(p => !p)}
                     style={{
-                      position: 'absolute', right: '0.75rem', top: '50%',
-                      transform: 'translateY(-50%)', background: 'none',
-                      border: 'none', cursor: 'pointer', color: 'var(--text-muted)',
-                      display: 'flex', alignItems: 'center', padding: 0,
+                      position: 'absolute',
+                      right: '0.75rem',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'none',
+                      border: 'none',
+                      cursor: 'pointer',
+                      color: 'var(--text-muted)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      padding: 0,
                     }}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
-                    {showPassword ? (
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
-                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                        <line x1="1" y1="1" x2="23" y2="23" />
-                      </svg>
-                    ) : (
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                        <circle cx="12" cy="12" r="3" />
-                      </svg>
-                    )}
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
               </div>
@@ -382,14 +379,14 @@ export default function RegisterPage() {
                   id="register-confirm-password"
                   className="input"
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="••••••••"
+                  placeholder="Re-enter password"
                   value={confirmPassword}
                   onChange={e => setConfirmPassword(e.target.value)}
                   minLength={6}
                   required
                 />
               </div>
-            </>
+            </div>
           )}
 
           <div className="register-actions">
@@ -400,31 +397,38 @@ export default function RegisterPage() {
               disabled={step === 1}
               style={{ flex: 1 }}
             >
-              Back
+              <ArrowLeft size={16} /> Back
             </button>
             <button
               id="register-submit-btn"
               className="btn btn-primary btn-lg"
               type="submit"
               disabled={loading}
-              style={{ flex: 2, justifyContent: 'center' }}
+              style={{ flex: 2 }}
             >
-              {loading
-                ? <><span className="spinner" /> Registering College...</>
-                : step < 3
-                  ? 'Continue →'
-                  : 'Register College'
-              }
+              {loading ? (
+                <>
+                  <span className="spinner" /> Registering...
+                </>
+              ) : step < 3 ? (
+                <>
+                  Continue <ArrowRight size={16} />
+                </>
+              ) : (
+                <>
+                  <Check size={16} /> Complete Registration
+                </>
+              )}
             </button>
           </div>
         </form>
 
         <div className="divider" />
 
-        <p style={{ textAlign: 'center', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-          Already have an account?{' '}
+        <p style={{ textAlign: 'center', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+          Already registered?{' '}
           <Link href="/login" style={{ color: 'var(--accent-light)', fontWeight: 600 }}>
-            Sign in →
+            Sign in to portal
           </Link>
         </p>
       </div>

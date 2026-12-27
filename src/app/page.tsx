@@ -1,7 +1,10 @@
-import Link from "next/link";
-import { auth } from "@/lib/auth";
-import { redirect } from "next/navigation";
-import ThemeToggle from "@/components/shared/ThemeToggle";
+import Link from 'next/link';
+import Image from 'next/image';
+import { auth } from '@/lib/auth';
+import { redirect } from 'next/navigation';
+
+export const dynamic = 'force-dynamic';
+import ThemeToggle from '@/components/shared/ThemeToggle';
 import {
   ShieldCheck,
   RefreshCw,
@@ -34,52 +37,51 @@ import {
   KeyRound,
   Lock,
   Timer,
-} from "lucide-react";
-
+  ArrowRight,
+  LogIn,
+  PlayCircle,
+} from 'lucide-react';
 
 export default async function LandingPage() {
   let session = null;
   try {
     session = await auth();
   } catch (err) {
-    console.warn('[page] Auth session error (likely old cookie)', err);
+    console.warn('[page] Auth session error', err);
   }
 
   if (session) {
     const r = session.user.role;
-    if (r === "superadmin") redirect("/superadmin/dashboard");
-    if (r === "admin") redirect("/admin/dashboard");
-    if (r === "teacher") redirect("/teacher/dashboard");
-    redirect("/student/dashboard");
+    if (r === 'superadmin') redirect('/superadmin/dashboard');
+    if (r === 'admin') redirect('/admin/dashboard');
+    if (r === 'teacher') redirect('/teacher/dashboard');
+    redirect('/student/dashboard');
   }
 
   return (
     <main className="landing-root">
-      {/* Background layers */}
       <div className="landing-grid" />
-      <div className="orb orb-1" />
-      <div className="orb orb-2" />
-      <div className="orb orb-3" />
-      <div className="orb orb-4" />
 
       {/* ── Navigation ───────────────────────── */}
       <nav className="landing-nav">
         <div className="landing-nav-inner">
           <div className="nav-brand">
-            <div className="logo-icon" style={{ background: 'transparent', padding: 0 }}>
-              <img src="/logo.jpg" alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+            <div className="logo-icon">
+              <Image src="/logo.jpg" alt="SmartAttend" width={36} height={36} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             </div>
             <span className="logo-text">SmartAttend</span>
           </div>
           <div className="nav-links-center">
-            <a href="#features" className="nav-link">Features</a>
+            <a href="#features" className="nav-link">Pipeline</a>
             <a href="#portals" className="nav-link">Portals</a>
             <a href="#workflow" className="nav-link">Workflow</a>
-            <a href="#tech" className="nav-link">Technology</a>
+            <a href="#tech" className="nav-link">Architecture</a>
           </div>
           <div className="nav-actions">
             <Link href="/login" className="btn btn-ghost btn-sm">Sign In</Link>
-            <Link href="/register" className="btn btn-primary btn-sm">Get Started →</Link>
+            <Link href="/register" className="btn btn-primary btn-sm">
+              Register <ArrowRight size={14} />
+            </Link>
             <ThemeToggle size="sm" />
           </div>
         </div>
@@ -89,48 +91,43 @@ export default async function LandingPage() {
       <section className="hero-section">
         <div className="hero-badge">
           <span className="live-dot" />
-          AI-Powered &nbsp;·&nbsp; Fraud-Resistant &nbsp;·&nbsp; Fully Automated
+          Automated &middot; Verifiable &middot; Institutional Grade
         </div>
 
         <h1 className="hero-title">
-          The Future of<br />
-          <span className="gradient-text">Smart Attendance</span>
+          Precision Attendance for{' '}
+          <span className="serif-accent" style={{ color: 'var(--accent-light)' }}>
+            Modern Institutions
+          </span>
         </h1>
 
         <p className="hero-desc">
-          Seven-layer biometric verification with device fingerprinting, GPS validation,
-          dynamic QR codes, and real-time fraud detection — all orchestrated automatically.
+          A seven-layer verification pipeline combining device binding, campus geo-fencing,
+          rotating HMAC QR credentials, and automated anomaly scoring without manual overhead.
         </p>
 
         <div className="hero-cta-group">
-          <Link href="/login" className="btn btn-primary btn-lg hero-cta-primary">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
-              <polyline points="10 17 15 12 10 7" />
-              <line x1="15" y1="12" x2="3" y2="12" />
-            </svg>
+          <Link href="/login" className="btn btn-primary btn-lg">
+            <LogIn size={17} />
             Launch Portal
           </Link>
           <a href="#features" className="btn btn-ghost btn-lg">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10" />
-              <polygon points="10 8 16 12 10 16 10 8" />
-            </svg>
-            See How It Works
+            <PlayCircle size={17} />
+            Explore Pipeline
           </a>
         </div>
 
-        {/* Stats */}
+        {/* Metrics Strip */}
         <div className="hero-stats-strip">
           {[
-            { value: "7", label: "Security Layers", Icon: ShieldCheck },
-            { value: "15s", label: "QR Refresh Rate", Icon: RefreshCw },
-            { value: "100m", label: "Geo-fence Radius", Icon: MapPin },
-            { value: "0%", label: "Manual Effort", Icon: Zap },
-            { value: "99.9%", label: "Detection Accuracy", Icon: Target },
+            { value: '7', label: 'Security Layers', Icon: ShieldCheck },
+            { value: '15s', label: 'QR Refresh', Icon: RefreshCw },
+            { value: '100m', label: 'Geo Radius', Icon: MapPin },
+            { value: '0%', label: 'Manual Roll Call', Icon: Zap },
+            { value: '99.9%', label: 'Audit Accuracy', Icon: Target },
           ].map((s) => (
             <div key={s.label} className="hero-stat">
-              <div className="hero-stat-icon"><s.Icon className="icon-muted" /></div>
+              <div className="hero-stat-icon"><s.Icon size={17} /></div>
               <div className="hero-stat-value">{s.value}</div>
               <div className="hero-stat-label">{s.label}</div>
             </div>
@@ -141,9 +138,9 @@ export default async function LandingPage() {
       {/* ── Trusted By ───────────────────────── */}
       <section className="trusted-section">
         <div className="container">
-          <p className="trusted-label">Built for modern academic institutions</p>
+          <p className="trusted-label">Designed for academic governance</p>
           <div className="trusted-logos">
-            {["University System", "Engineering College", "Medical Academy", "Tech Institute", "Business School"].map((name) => (
+            {['University Systems', 'Engineering Faculties', 'Medical Colleges', 'Technical Institutes', 'Business Schools'].map((name) => (
               <div key={name} className="trusted-logo-chip">{name}</div>
             ))}
           </div>
@@ -155,54 +152,49 @@ export default async function LandingPage() {
         <div className="container">
           <div className="section-header">
             <span className="section-tag">Verification Engine</span>
-            <h2>7-Layer Security Pipeline</h2>
-            <p>Every attendance request passes through all layers before being accepted. No shortcuts, no workarounds.</p>
+            <h2>
+              Seven-Layer{' '}
+              <span className="serif-accent">Verification</span> Pipeline
+            </h2>
+            <p>Every check-in passes through seven sequential integrity checks before confirmation.</p>
           </div>
 
           <div className="pipeline-grid-v2">
             {[
               {
-                n: "01", title: "Device Binding", Icon: Laptop,
-                desc: "Unique device ID + browser fingerprint registered on first login. Cannot be shared or spoofed.",
-                color: "var(--accent)", glow: "var(--accent-glow)"
+                n: '01', title: 'Device Binding', Icon: Laptop,
+                desc: 'Unique device identifier and browser fingerprint bound on first verified session.',
               },
               {
-                n: "02", title: "Time Window", Icon: Clock,
-                desc: "Window opens 10 min before class, closes 5 min after start. Automated via cron scheduler.",
-                color: "var(--cyan)", glow: "var(--cyan-glow)"
+                n: '02', title: 'Time Window', Icon: Clock,
+                desc: 'Automated scheduler opens check-in windows before lecture start and closes them on time.',
               },
               {
-                n: "03", title: "GPS Verification", Icon: MapPin,
-                desc: "Student GPS must be within 100m of campus coordinates. Location spoofers are detected instantly.",
-                color: "var(--emerald)", glow: "var(--emerald-glow)"
+                n: '03', title: 'GPS Geo-fence', Icon: MapPin,
+                desc: 'Haversine distance verification confirms presence within the configured campus radius.',
               },
               {
-                n: "04", title: "Network Check", Icon: Globe,
-                desc: "Campus IP range verified. VPN and proxy detection active on every single attendance request.",
-                color: "var(--amber)", glow: "var(--amber-glow)"
+                n: '04', title: 'Network Check', Icon: Globe,
+                desc: 'Validates campus IP ranges and flags anomalous VPN or proxy endpoints.',
               },
               {
-                n: "05", title: "Dynamic QR", Icon: QrCode,
-                desc: "HMAC-signed token rotates every 15 seconds. Replay attacks are blocked at the server level.",
-                color: "var(--violet)", glow: "rgba(30,58,138,0.25)"
+                n: '05', title: 'Dynamic QR', Icon: QrCode,
+                desc: 'HMAC-SHA256 signed QR payload rotates automatically to prevent token replay.',
               },
               {
-                n: "06", title: "Face + Liveness", Icon: Eye,
-                desc: "Biometric face match with blink and head-movement liveness detection via face-api.js.",
-                color: "var(--rose)", glow: "var(--rose-glow)"
+                n: '06', title: 'Liveness Check', Icon: Eye,
+                desc: 'Biometric presence verification step configurable at the institution level.',
               },
               {
-                n: "07", title: "Fraud Analysis", Icon: Brain,
-                desc: "Risk scoring engine. GPS clusters, device sharing, and fast submissions flagged instantly.",
-                color: "var(--cyan)", glow: "var(--cyan-glow)"
+                n: '07', title: 'Fraud Scoring', Icon: Brain,
+                desc: 'Server-side risk engine evaluates device sharing, velocity, and location anomalies.',
               },
-            ].map((s, i) => (
-              <div key={s.n} className="pipeline-card-v2" style={{ "--card-color": s.color, "--card-glow": s.glow, animationDelay: `${i * 0.08}s` } as React.CSSProperties}>
+            ].map((s) => (
+              <div key={s.n} className="pipeline-card-v2">
                 <div className="pipeline-card-header">
                   <span className="pipeline-num-v2">{s.n}</span>
-                  <span className="pipeline-icon-v2"><s.Icon className="icon-muted" /></span>
+                  <span className="pipeline-icon-v2"><s.Icon size={17} /></span>
                 </div>
-                <div className="pipeline-connector" />
                 <h4 className="pipeline-title-v2">{s.title}</h4>
                 <p className="pipeline-desc-v2">{s.desc}</p>
               </div>
@@ -215,91 +207,73 @@ export default async function LandingPage() {
       <section id="portals" className="section section-alt">
         <div className="container">
           <div className="section-header">
-            <span className="section-tag">Three Portals</span>
-            <h2>Built for Every Role</h2>
-            <p>One unified platform with three purpose-built, role-specific experiences.</p>
+            <span className="section-tag">Role Portals</span>
+            <h2>
+              Purpose-Built for{' '}
+              <span className="serif-accent">Every Role</span>
+            </h2>
+            <p>Dedicated interfaces for students, faculty members, and institution administrators.</p>
           </div>
 
           <div className="portals-grid-v2">
             {[
               {
-                role: "Student",
+                role: 'Student',
                 Icon: GraduationCap,
-                color: "var(--accent)",
-                glow: "rgba(37,99,235,0.12)",
-                border: "rgba(37,99,235,0.25)",
-                tagline: "Your attendance, your trust score.",
+                tagline: 'Guided check-in & trust ledger.',
                 features: [
-                  { Icon: Calendar, text: "View today's schedule" },
-                  { Icon: ShieldCheck, text: "7-step verification pipeline" },
-                  { Icon: QrCode, text: "Live QR code scanner" },
-                  { Icon: BadgeCheck, text: "Trust score tracker" },
-                  { Icon: BarChart3, text: "Full attendance history" },
+                  { Icon: Calendar, text: 'Daily class schedule overview' },
+                  { Icon: ShieldCheck, text: '7-step verification pipeline' },
+                  { Icon: QrCode, text: 'Live rotating QR validation' },
+                  { Icon: BadgeCheck, text: 'Personal trust score tracking' },
+                  { Icon: BarChart3, text: 'Filterable attendance history' },
                 ],
               },
               {
-                role: "Teacher",
+                role: 'Faculty',
                 Icon: Presentation,
-                color: "var(--cyan)",
-                glow: "rgba(14,165,233,0.12)",
-                border: "rgba(14,165,233,0.25)",
-                tagline: "Monitor live, review flags.",
+                tagline: 'Live oversight & instant overrides.',
                 features: [
-                  { Icon: Radio, text: "Live class monitoring" },
-                  { Icon: Activity, text: "Real-time attendance feed" },
-                  { Icon: AlertTriangle, text: "Flag review & override" },
-                  { Icon: LineChart, text: "Subject-wise reports" },
-                  { Icon: Bot, text: "Fully automated — no manual work" },
+                  { Icon: Radio, text: 'Real-time class monitoring' },
+                  { Icon: Activity, text: 'Live student check-in feed' },
+                  { Icon: QrCode, text: 'Classroom QR projector view' },
+                  { Icon: AlertTriangle, text: 'Flag review & manual override' },
+                  { Icon: LineChart, text: 'Exportable subject reports' },
                 ],
               },
               {
-                role: "College",
+                role: 'Institution',
                 Icon: Building2,
-                color: "var(--violet)",
-                glow: "rgba(30,58,138,0.12)",
-                border: "rgba(30,58,138,0.25)",
-                tagline: "Full platform control.",
+                tagline: 'Complete operational control.',
                 features: [
-                  { Icon: Upload, text: "Bulk CSV student import" },
-                  { Icon: CalendarDays, text: "Visual timetable builder" },
-                  { Icon: ShieldAlert, text: "Fraud detection dashboard" },
-                  { Icon: BarChart3, text: "Platform-wide analytics" },
-                  { Icon: Settings2, text: "Verification engine config" },
+                  { Icon: Upload, text: 'Bulk CSV student & faculty import' },
+                  { Icon: CalendarDays, text: 'Visual timetable scheduler' },
+                  { Icon: ShieldAlert, text: 'Centralized fraud review queue' },
+                  { Icon: BarChart3, text: 'Campus-wide analytics & charts' },
+                  { Icon: Settings2, text: 'Configurable security policies' },
                 ],
               },
             ].map((p) => (
-              <div
-                key={p.role}
-                className="portal-card-v2"
-                style={{
-                  background: p.glow,
-                  borderColor: p.border,
-                  "--portal-color": p.color,
-                } as React.CSSProperties}
-              >
+              <div key={p.role} className="portal-card-v2">
                 <div className="portal-card-top">
-                  <div className="portal-emoji" style={{ background: p.glow, border: `1px solid ${p.border}` }}>
-                    <p.Icon className="icon-muted" />
+                  <div className="portal-emoji">
+                    <p.Icon size={21} />
                   </div>
                   <div>
-                    <h3 className="portal-role" style={{ color: p.color }}>{p.role} Portal</h3>
+                    <h3 className="portal-role">{p.role} Portal</h3>
                     <p className="portal-tagline">{p.tagline}</p>
                   </div>
                 </div>
                 <ul className="portal-features-v2">
                   {p.features.map((f) => (
                     <li key={f.text}>
-                      <span className="portal-feat-icon"><f.Icon className="icon-muted" /></span>
+                      <span className="portal-feat-icon"><f.Icon size={15} /></span>
                       <span>{f.text}</span>
                     </li>
                   ))}
                 </ul>
-                <Link
-                  href="/login"
-                  className="btn portal-cta-btn"
-                  style={{ background: p.color } as React.CSSProperties}
-                >
-                  Enter {p.role} Portal →
+                <Link href="/login" className="btn btn-secondary" style={{ width: '100%' }}>
+                  Access {p.role} Portal <ArrowRight size={14} />
                 </Link>
               </div>
             ))}
@@ -311,48 +285,46 @@ export default async function LandingPage() {
       <section id="workflow" className="section">
         <div className="container">
           <div className="section-header">
-            <span className="section-tag">Workflow</span>
-            <h2>From Zero to Verified in 60 Seconds</h2>
-            <p>Fully automated pipeline — from class scheduling to attendance confirmation.</p>
+            <span className="section-tag">Automation</span>
+            <h2>
+              From Schedule to{' '}
+              <span className="serif-accent">Verified Record</span>
+            </h2>
+            <p>End-to-end attendance orchestration driven directly by the academic timetable.</p>
           </div>
 
           <div className="workflow-timeline">
             {[
               {
-                step: "1",
+                step: '1',
                 Icon: Settings2,
-                title: "Admin Sets Up",
-                desc: "Admin creates classes, uploads student roster via CSV, and builds the timetable. System auto-activates attendance windows.",
-                color: "var(--accent)",
+                title: 'Configure Institution',
+                desc: 'Administrators import rosters via CSV, define classes, and set the weekly timetable.',
               },
               {
-                step: "2",
+                step: '2',
                 Icon: Clock,
-                title: "Window Auto-Opens",
-                desc: "A scheduler detects class start time and automatically opens the attendance window — no teacher action required.",
-                color: "var(--cyan)",
+                title: 'Windows Auto-Open',
+                desc: 'The scheduler activates attendance windows ahead of each lecture automatically.',
               },
               {
-                step: "3",
+                step: '3',
                 Icon: Eye,
-                title: "Student Verifies",
-                desc: "Student passes through all verification layers in sequence on their registered device.",
-                color: "var(--violet)",
+                title: 'Students Verify',
+                desc: 'Students complete the seven-layer verification flow on their registered device.',
               },
               {
-                step: "4",
-                Icon: ShieldCheck,
-                title: "Fraud Engine Runs",
-                desc: "Risk scoring engine evaluates the attempt. Suspicious entries are auto-flagged. Clean entries marked present instantly.",
-                color: "var(--emerald)",
+                step: '4',
+                Icon: Bot,
+                title: 'Risk Audit Runs',
+                desc: 'Clean check-ins are confirmed immediately; anomalies route to faculty and admin queues.',
               },
-            ].map((item, i) => (
+            ].map((item) => (
               <div key={item.step} className="workflow-card">
-                <div className="workflow-step-bubble" style={{ background: `linear-gradient(135deg, ${item.color}, rgba(255,255,255,0.1))`, boxShadow: `0 0 24px ${item.color}55` }}>
-                  <span className="workflow-step-icon"><item.Icon className="icon-muted" /></span>
+                <div className="workflow-step-bubble">
+                  <item.Icon size={18} />
                   <span className="workflow-step-num">{item.step}</span>
                 </div>
-                {i < 3 && <div className="workflow-connector" />}
                 <div className="workflow-content">
                   <h4>{item.title}</h4>
                   <p>{item.desc}</p>
@@ -367,22 +339,25 @@ export default async function LandingPage() {
       <section id="tech" className="section section-alt">
         <div className="container">
           <div className="section-header">
-            <span className="section-tag">Technology Stack</span>
-            <h2>Enterprise-Grade Architecture</h2>
-            <p>Built on a battle-tested, modern stack designed for scalability and security.</p>
+            <span className="section-tag">Architecture</span>
+            <h2>
+              Enterprise-Grade{' '}
+              <span className="serif-accent">Foundation</span>
+            </h2>
+            <p>Built on a modern, type-safe stack engineered for reliability and auditability.</p>
           </div>
 
           <div className="tech-grid">
             {[
-              { name: "Next.js 16", category: "Framework", desc: "App Router, Server Components, edge-ready", Icon: Code2 },
-              { name: "MongoDB", category: "Database", desc: "Flexible document store with aggregation pipelines", Icon: Database },
-              { name: "NextAuth.js", category: "Auth", desc: "Role-based JWT sessions with credential flows", Icon: KeyRound },
-              { name: "face-api.js", category: "Biometrics", desc: "On-device face recognition + liveness detection", Icon: Eye },
-              { name: "WebCrypto HMAC", category: "Security", desc: "Dynamic QR token signing and verification", Icon: Lock },
-              { name: "Node-Cron", category: "Scheduler", desc: "Automated attendance window management", Icon: Timer },
+              { name: 'Next.js 16', category: 'Framework', desc: 'App Router, Server Components, and instrumentation hooks', Icon: Code2 },
+              { name: 'MongoDB & Mongoose', category: 'Database', desc: 'Indexed schemas and real-time aggregation queries', Icon: Database },
+              { name: 'NextAuth.js v5', category: 'Authentication', desc: 'Role-scoped JWT sessions with strict cookie hardening', Icon: KeyRound },
+              { name: 'FingerprintJS', category: 'Device Trust', desc: 'Consistent client device identification across sessions', Icon: Laptop },
+              { name: 'HMAC-SHA256', category: 'Cryptography', desc: 'Time-bound rotating QR payload signing and verification', Icon: Lock },
+              { name: 'Node-Cron', category: 'Scheduler', desc: 'Continuous timetable window lifecycle synchronization', Icon: Timer },
             ].map((t) => (
               <div key={t.name} className="tech-card">
-                <div className="tech-icon"><t.Icon className="icon-muted" /></div>
+                <div className="tech-icon"><t.Icon size={20} /></div>
                 <div className="tech-category">{t.category}</div>
                 <h4 className="tech-name">{t.name}</h4>
                 <p className="tech-desc">{t.desc}</p>
@@ -396,21 +371,21 @@ export default async function LandingPage() {
       <section className="section">
         <div className="container">
           <div className="cta-banner">
-            <div className="cta-banner-orb" />
-            <div className="cta-banner-content">
-              <span className="section-tag" style={{ marginBottom: "1.25rem", display: "inline-block" }}>Ready to Start?</span>
-              <h2 className="cta-banner-title">Eliminate Attendance Fraud Today</h2>
-              <p className="cta-banner-desc">
-                Deploy SmartAttend in minutes. Trusted by institutions that demand precision and zero manual overhead.
-              </p>
-              <div className="cta-banner-actions">
-                <Link href="/login" className="btn btn-primary btn-lg">
-                  Launch Portal →
-                </Link>
-                <a href="#features" className="btn btn-ghost btn-lg">
-                  Explore Features
-                </a>
-              </div>
+            <span className="section-tag" style={{ marginBottom: '1rem' }}>Get Started</span>
+            <h2 className="cta-banner-title">
+              Modernize Academic{' '}
+              <span className="serif-accent">Attendance Governance</span>
+            </h2>
+            <p className="cta-banner-desc">
+              Register your institution or sign in to access your role-specific SmartAttend portal.
+            </p>
+            <div className="cta-banner-actions">
+              <Link href="/login" className="btn btn-primary btn-lg">
+                Sign In to Portal <ArrowRight size={16} />
+              </Link>
+              <Link href="/register" className="btn btn-ghost btn-lg">
+                Register Institution
+              </Link>
             </div>
           </div>
         </div>
@@ -421,39 +396,38 @@ export default async function LandingPage() {
         <div className="container">
           <div className="footer-top">
             <div className="footer-brand">
-              <div className="nav-brand" style={{ marginBottom: "0.75rem" }}>
-                <div className="logo-icon logo-icon-sm" style={{ background: 'transparent', padding: 0 }}>
-                  <img src="/logo.jpg" alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+              <div className="nav-brand" style={{ marginBottom: '0.65rem' }}>
+                <div className="logo-icon logo-icon-sm">
+                  <Image src="/logo.jpg" alt="SmartAttend" width={30} height={30} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 </div>
-                <span className="logo-text" style={{ fontSize: "1rem" }}>SmartAttend</span>
+                <span className="logo-text">SmartAttend</span>
               </div>
-              <p className="footer-tagline">Automated · Fraud-Resistant · University-Grade</p>
+              <p className="footer-tagline">Automated &middot; Fraud-Resistant &middot; Institutional Grade</p>
             </div>
 
             <div className="footer-links-col">
               <div className="footer-col-title">Platform</div>
               <a href="#features">7-Layer Pipeline</a>
-              <a href="#portals">Student Portal</a>
-              <a href="#portals">Teacher Portal</a>
-              <a href="#portals">College Portal</a>
+              <a href="#portals">Role Portals</a>
+              <a href="#workflow">Automation Workflow</a>
+              <a href="#tech">Architecture</a>
             </div>
 
             <div className="footer-links-col">
               <div className="footer-col-title">Access</div>
               <Link href="/login">Sign In</Link>
-              <a href="#workflow">How It Works</a>
-              <a href="#tech">Technology</a>
+              <Link href="/register">Register Institution</Link>
             </div>
           </div>
 
           <div className="footer-divider" />
 
           <div className="footer-bottom">
-            <p>© 2025 SmartAttend. Built with Next.js, MongoDB and NextAuth.</p>
+            <p>&copy; {new Date().getFullYear()} SmartAttend. Institutional Attendance Verification Platform.</p>
             <div className="footer-bottom-badges">
-              <span className="footer-badge"><ShieldCheck className="icon-muted" /> Secure</span>
-              <span className="footer-badge"><Zap className="icon-muted" /> Automated</span>
-              <span className="footer-badge"><Target className="icon-muted" /> Accurate</span>
+              <span className="footer-badge"><ShieldCheck size={13} /> Verified</span>
+              <span className="footer-badge"><Zap size={13} /> Automated</span>
+              <span className="footer-badge"><Target size={13} /> Auditable</span>
             </div>
           </div>
         </div>

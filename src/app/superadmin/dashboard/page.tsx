@@ -5,6 +5,7 @@ import { connectDB } from '@/lib/db';
 import User from '@/models/User';
 import Class from '@/models/Class';
 import Link from 'next/link';
+import { Building2, Users, Presentation, School, ChevronRight } from 'lucide-react';
 
 export default async function SuperadminDashboard() {
   const session = await auth();
@@ -13,7 +14,6 @@ export default async function SuperadminDashboard() {
 
   await connectDB();
 
-  // Aggregate stats
   const [totalColleges, totalStudents, totalTeachers, totalClasses] = await Promise.all([
     User.countDocuments({ role: 'admin' }),
     User.countDocuments({ role: 'student' }),
@@ -22,10 +22,10 @@ export default async function SuperadminDashboard() {
   ]);
 
   const stats = [
-    { label: 'Registered Colleges', value: totalColleges.toLocaleString(), color: 'var(--violet)' },
-    { label: 'Total Students', value: totalStudents.toLocaleString(), color: 'var(--accent-light)' },
-    { label: 'Total Teachers', value: totalTeachers.toLocaleString(), color: 'var(--cyan)' },
-    { label: 'Active Classes', value: totalClasses.toLocaleString(), color: 'var(--emerald)' },
+    { label: 'Registered Colleges', value: totalColleges.toLocaleString(), color: 'var(--accent-light)', Icon: Building2 },
+    { label: 'Total Students', value: totalStudents.toLocaleString(), color: 'var(--emerald)', Icon: Users },
+    { label: 'Total Faculty', value: totalTeachers.toLocaleString(), color: 'var(--cyan)', Icon: Presentation },
+    { label: 'Active Classes', value: totalClasses.toLocaleString(), color: 'var(--amber)', Icon: School },
   ];
 
   return (
@@ -33,33 +33,51 @@ export default async function SuperadminDashboard() {
       <Sidebar role="superadmin" userName={session.user.name || 'Superadmin'} />
       <div className="main-content animate-fade-in">
         <div className="page-header">
-          <h1>Global Overview</h1>
-          <p>Superadmin control center for the SmartAttend platform.</p>
+          <h1>
+            Platform <span className="serif-accent">Governance</span>
+          </h1>
+          <p>Global oversight across all registered academic institutions</p>
         </div>
 
-        <div className="grid-4" style={{ marginBottom: '2rem' }}>
-          {stats.map(s => (
+        <div className="grid-4" style={{ marginBottom: '1.75rem' }}>
+          {stats.map((s) => (
             <div key={s.label} className="stat-card">
+              <div className="stat-card-top">
+                <div className="stat-icon-box"><s.Icon size={17} style={{ color: s.color }} /></div>
+              </div>
               <div className="stat-value" style={{ color: s.color }}>{s.value}</div>
               <div className="stat-label">{s.label}</div>
             </div>
           ))}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1.5rem' }}>
-          <div className="card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-              <h3>Quick Actions</h3>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-              <Link href="/superadmin/colleges" style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem', background: 'var(--glass)', borderRadius: 'var(--radius-md)', border: '1px solid var(--glass-border)', transition: 'var(--transition)' }}>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 600, fontSize: '1rem' }}>Manage Colleges</div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>View, suspend, or activate college accounts.</div>
+        <div className="card">
+          <h3 style={{ marginBottom: '1.15rem' }}>Quick Actions</h3>
+          <div className="grid-2">
+            <Link
+              href="/superadmin/colleges"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.9rem',
+                padding: '1rem',
+                background: 'var(--glass)',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--glass-border)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              <div className="stat-icon-box">
+                <Building2 size={18} style={{ color: 'var(--accent-light)' }} />
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontWeight: 600, fontSize: '0.95rem' }}>Manage Institutions</div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  Review college profiles, activate or suspend institutional accounts.
                 </div>
-                <svg viewBox="0 0 24 24" fill="none" stroke="var(--violet)" strokeWidth="2" width="20" height="20"><polyline points="9 18 15 12 9 6" /></svg>
-              </Link>
-            </div>
+              </div>
+              <ChevronRight size={18} style={{ color: 'var(--text-muted)' }} />
+            </Link>
           </div>
         </div>
       </div>

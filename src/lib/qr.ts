@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 
 const QR_SECRET = process.env.QR_SECRET || 'fallback-qr-secret';
-const QR_VALIDITY_SECONDS = 15;
+const DEFAULT_QR_VALIDITY_SECONDS = 15;
 
 export interface QRPayload {
   classId: string;
@@ -12,9 +12,14 @@ export interface QRPayload {
 }
 
 /** Generate a new QR token for a timetable slot */
-export function generateQRToken(classId: string, timetableId: string): QRPayload {
+export function generateQRToken(
+  classId: string,
+  timetableId: string,
+  validitySeconds: number = DEFAULT_QR_VALIDITY_SECONDS
+): QRPayload {
   const timestamp = Date.now();
-  const expiresAt = timestamp + QR_VALIDITY_SECONDS * 1000;
+  const safeValidity = Math.max(5, Math.min(120, validitySeconds));
+  const expiresAt = timestamp + safeValidity * 1000;
   const raw = `${classId}:${timetableId}:${timestamp}`;
   const token = crypto
     .createHmac('sha256', QR_SECRET)
@@ -25,7 +30,7 @@ export function generateQRToken(classId: string, timetableId: string): QRPayload
   return { classId, timetableId, timestamp, expiresAt, token };
 }
 
-/** Encode payload to base64 string for QR display */
+/** Encode payload to base64url string for QR display */
 export function encodeQRPayload(payload: QRPayload): string {
   return Buffer.from(JSON.stringify(payload)).toString('base64url');
 }
@@ -37,13 +42,13 @@ export function decodeAndValidateQR(
   expectedTimetableId: string
 ): { valid: boolean; reason?: string } {
   try {
+    if (!encoded) return { valid: false, reason: 'Missing QR token' };
     const payload: QRPayload = JSON.parse(Buffer.from(encoded, 'base64url').toString());
 
     if (Date.now() > payload.expiresAt) return { valid: false, reason: 'QR expired' };
     if (payload.classId !== expectedClassId) return { valid: false, reason: 'Class mismatch' };
     if (payload.timetableId !== expectedTimetableId) return { valid: false, reason: 'Timetable mismatch' };
 
-    // Re-derive token and compare
     const raw = `${payload.classId}:${payload.timetableId}:${payload.timestamp}`;
     const expectedToken = crypto
       .createHmac('sha256', QR_SECRET)
@@ -51,7 +56,9 @@ export function decodeAndValidateQR(
       .digest('hex')
       .slice(0, 32);
 
-    if (!crypto.timingSafeEqual(Buffer.from(payload.token), Buffer.from(expectedToken))) {
+    const tokenBuf = Buffer.from(payload.token || '');
+    const expectedBuf = Buffer.from(expectedToken);
+    if (tokenBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(tokenBuf, expectedBuf)) {
       return { valid: false, reason: 'Invalid token signature' };
     }
 

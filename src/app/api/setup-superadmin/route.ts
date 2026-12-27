@@ -20,7 +20,7 @@ export async function GET() {
     const hashedPassword = await bcrypt.hash('superadmin123', 10);
 
     // Create the superadmin
-    const superadmin = await User.create({
+    await User.create({
       name: 'Global Superadmin',
       email: 'superadmin@smartattend.com',
       password: hashedPassword,

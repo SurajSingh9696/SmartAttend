@@ -3,7 +3,21 @@ import { auth } from '@/lib/auth';
 import { connectDB } from '@/lib/db';
 import Attendance from '@/models/Attendance';
 import Student from '@/models/Student';
-import User from '@/models/User';
+
+interface AttendanceDoc {
+  _id: { toString(): string };
+  studentId: unknown;
+  timestamp: Date;
+  status: string;
+  riskScore?: number;
+  flagReason?: string;
+  flags?: string[];
+}
+
+interface PopulatedStudent {
+  userId?: { name?: string };
+  rollNo?: string;
+}
 
 export async function GET(req: Request) {
   const session = await auth();
@@ -29,8 +43,8 @@ export async function GET(req: Request) {
   }).sort({ timestamp: -1 }).lean();
 
   // Populate student details manually because we need User + Student info
-  const feed = await Promise.all(records.map(async (record: any) => {
-    const student = await Student.findById(record.studentId).populate('userId', 'name').lean() as any;
+  const feed = await Promise.all((records as AttendanceDoc[]).map(async (record) => {
+    const student = await Student.findById(record.studentId).populate('userId', 'name').lean() as PopulatedStudent | null;
     
     // Format timestamp
     const date = new Date(record.timestamp);
