@@ -8,6 +8,7 @@ import {
   Tooltip,
   CartesianGrid,
 } from 'recharts';
+import { useThemePalette } from '@/lib/useThemePalette';
 
 interface DailyPoint {
   day: string;
@@ -15,6 +16,7 @@ interface DailyPoint {
 }
 
 export default function AnalyticsCharts({ dailyData }: { dailyData: DailyPoint[] }) {
+  const palette = useThemePalette();
   const hasData = dailyData.some((d) => d.pct > 0);
 
   if (!hasData) {
@@ -29,32 +31,32 @@ export default function AnalyticsCharts({ dailyData }: { dailyData: DailyPoint[]
     <div style={{ width: '100%', height: 230 }}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={dailyData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke={palette.grid} vertical={false} />
           <XAxis
             dataKey="day"
-            tick={{ fill: '#94a3b8', fontSize: 12 }}
+            tick={{ fill: palette.tick, fontSize: 12 }}
             axisLine={false}
             tickLine={false}
           />
           <YAxis
             domain={[0, 100]}
-            tick={{ fill: '#94a3b8', fontSize: 11 }}
+            tick={{ fill: palette.tick, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
             unit="%"
           />
           <Tooltip
-            cursor={{ fill: 'rgba(148,163,184,0.08)' }}
+            cursor={{ fill: palette.cursor }}
             contentStyle={{
-              background: 'var(--bg-elevated)',
-              border: '1px solid var(--border-strong)',
+              background: palette.tooltipBg,
+              border: `1px solid ${palette.tooltipBorder}`,
               borderRadius: '8px',
-              color: 'var(--text-primary)',
+              color: palette.textPrimary,
               fontSize: '0.82rem',
             }}
             formatter={(val: unknown) => [`${val}%`, 'Attendance']}
           />
-          <Bar dataKey="pct" fill="#3b82f6" radius={[5, 5, 0, 0]} maxBarSize={36} />
+          <Bar dataKey="pct" fill={palette.bar} radius={[5, 5, 0, 0]} maxBarSize={36} />
         </BarChart>
       </ResponsiveContainer>
     </div>

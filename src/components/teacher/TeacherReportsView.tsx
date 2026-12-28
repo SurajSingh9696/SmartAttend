@@ -13,6 +13,7 @@ import {
   CartesianGrid,
 } from 'recharts';
 import { BarChart3, Download, BookOpen, CheckCircle2, AlertTriangle, TrendingUp, ArrowRight } from 'lucide-react';
+import { useThemePalette } from '@/lib/useThemePalette';
 
 interface ReportItem {
   id: string;
@@ -28,6 +29,7 @@ interface ReportItem {
 }
 
 export default function TeacherReportsView() {
+  const palette = useThemePalette();
   const [reports, setReports] = useState<ReportItem[]>([]);
   const [summary, setSummary] = useState({ totalSlots: 0, totalPresent: 0, totalFlagged: 0, avgRate: 0 });
   const [loading, setLoading] = useState(true);
@@ -133,19 +135,20 @@ export default function TeacherReportsView() {
             <div style={{ width: '100%', height: 220 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={filtered.map((r) => ({ name: `${r.subject} (${r.className})`, rate: r.overall.pct }))} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={false} tickLine={false} />
-                  <YAxis domain={[0, 100]} unit="%" tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={palette.grid} vertical={false} />
+                  <XAxis dataKey="name" tick={{ fill: palette.tick, fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis domain={[0, 100]} unit="%" tick={{ fill: palette.tick, fontSize: 11 }} axisLine={false} tickLine={false} />
                   <Tooltip
+                    cursor={{ fill: palette.cursor }}
                     contentStyle={{
-                      background: 'var(--bg-elevated)',
-                      border: '1px solid var(--border-strong)',
+                      background: palette.tooltipBg,
+                      border: `1px solid ${palette.tooltipBorder}`,
                       borderRadius: '8px',
-                      color: 'var(--text-primary)',
+                      color: palette.textPrimary,
                       fontSize: '0.82rem',
                     }}
                   />
-                  <Bar dataKey="rate" fill="#3b82f6" radius={[5, 5, 0, 0]} maxBarSize={42} />
+                  <Bar dataKey="rate" fill={palette.bar} radius={[5, 5, 0, 0]} maxBarSize={42} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

@@ -56,7 +56,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Anti-flash: read saved theme BEFORE React hydrates to avoid flicker */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('sa-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('sa-theme');var theme=t==='light'||t==='dark'?t:'dark';document.documentElement.setAttribute('data-theme',theme);}catch(e){}})();`,
           }}
         />
       </head>

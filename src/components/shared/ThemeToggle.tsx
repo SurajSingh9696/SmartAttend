@@ -1,8 +1,11 @@
 'use client';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 import { Moon, Sun } from 'lucide-react';
 
 const STORAGE_KEY = 'sa-theme';
+
+type ThemeMode = 'dark' | 'light';
 
 function subscribe(callback: () => void) {
   window.addEventListener('storage', callback);
@@ -13,36 +16,99 @@ function subscribe(callback: () => void) {
   };
 }
 
-function getSnapshot(): 'dark' | 'light' {
+function getSnapshot(): ThemeMode {
+  const attr = document.documentElement.getAttribute('data-theme');
+  if (attr === 'light' || attr === 'dark') return attr;
   const saved = localStorage.getItem(STORAGE_KEY);
   return saved === 'light' ? 'light' : 'dark';
 }
 
-function getServerSnapshot(): 'dark' | 'light' | null {
+function getServerSnapshot(): ThemeMode | null {
   return null;
 }
 
 export default function ThemeToggle({ size = 'default' }: { size?: 'default' | 'sm' }) {
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (theme) {
       document.documentElement.setAttribute('data-theme', theme);
     }
+    return () => {
+      if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+    };
   }, [theme]);
 
-  function toggle() {
-    const next = theme === 'light' ? 'dark' : 'light';
+  const applyTheme = (next: ThemeMode) => {
     localStorage.setItem(STORAGE_KEY, next);
     document.documentElement.setAttribute('data-theme', next);
-    window.dispatchEvent(new Event('sa-theme-change'));
+    window.dispatchEvent(new CustomEvent('sa-theme-change', { detail: { theme: next } }));
+  };
+
+  function toggle(e: React.MouseEvent<HTMLButtonElement>) {
+    const next: ThemeMode = theme === 'light' ? 'dark' : 'light';
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    if (typeof document.startViewTransition === 'function' && !prefersReducedMotion) {
+      const transition = document.startViewTransition(() => {
+        flushSync(() => {
+          applyTheme(next);
+        });
+      });
+
+      transition.ready
+        .then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [
+                `circle(12px at ${x}px ${y}px)`,
+                `circle(${endRadius}px at ${x}px ${y}px)`,
+              ],
+            },
+            {
+              duration: 640,
+              easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+              pseudoElement: '::view-transition-new(root)',
+            }
+          );
+        })
+        .catch(() => {});
+      return;
+    }
+
+    if (!prefersReducedMotion) {
+      if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+      document.documentElement.classList.add('theme-animating');
+      applyTheme(next);
+      fallbackTimerRef.current = setTimeout(() => {
+        document.documentElement.classList.remove('theme-animating');
+      }, 540);
+      return;
+    }
+
+    applyTheme(next);
   }
 
-  const btnSize = size === 'sm' ? 30 : 36;
-  const iconSize = size === 'sm' ? 14 : 16;
+  const iconSize = size === 'sm' ? 15 : 17;
+  const sizeClass = size === 'sm' ? 'theme-toggle-sm' : '';
 
   if (theme === null) {
-    return <div style={{ width: btnSize, height: btnSize, flexShrink: 0 }} />;
+    return (
+      <div
+        className={`theme-toggle-btn ${sizeClass}`}
+        style={{ visibility: 'hidden' }}
+        aria-hidden="true"
+      />
+    );
   }
 
   const isLight = theme === 'light';
@@ -51,25 +117,17 @@ export default function ThemeToggle({ size = 'default' }: { size?: 'default' | '
     <button
       id="theme-toggle-btn"
       type="button"
+      className={`theme-toggle-btn ${sizeClass}`}
       aria-label={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
       title={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
       onClick={toggle}
-      style={{
-        width: btnSize,
-        height: btnSize,
-        borderRadius: '8px',
-        border: '1px solid var(--glass-border)',
-        background: 'var(--glass)',
-        color: 'var(--text-secondary)',
-        cursor: 'pointer',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        transition: 'var(--transition)',
-        flexShrink: 0,
-      }}
     >
-      {isLight ? <Moon size={iconSize} /> : <Sun size={iconSize} />}
+      <span className={`theme-toggle-icon sun ${isLight ? 'is-active' : 'is-inactive'}`} aria-hidden="true">
+        <Sun size={iconSize} />
+      </span>
+      <span className={`theme-toggle-icon moon ${!isLight ? 'is-active' : 'is-inactive'}`} aria-hidden="true">
+        <Moon size={iconSize} />
+      </span>
     </button>
   );
 }
