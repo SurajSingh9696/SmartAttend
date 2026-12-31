@@ -117,22 +117,25 @@ body {
   transition: background 0.25s ease, color 0.25s ease;
 }
 
-/* Subtle architectural ambient sheen — restrained & clean */
+/* Subtle architectural ambient sheen — non-fixed for smooth mobile scroll */
 body::before {
   content: '';
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
   background:
-    radial-gradient(ellipse 70% 40% at 15% 0%, rgba(59, 130, 246, 0.05) 0%, transparent 65%),
-    radial-gradient(ellipse 50% 35% at 85% 100%, rgba(148, 163, 184, 0.04) 0%, transparent 65%);
+    radial-gradient(ellipse 70% 45% at 15% 0%, rgba(59, 130, 246, 0.05) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 40% at 85% 90%, rgba(148, 163, 184, 0.04) 0%, transparent 65%);
   pointer-events: none;
   z-index: 0;
 }
 
 :root[data-theme="light"] body::before {
   background:
-    radial-gradient(ellipse 70% 40% at 15% 0%, rgba(29, 78, 216, 0.03) 0%, transparent 65%),
-    radial-gradient(ellipse 50% 35% at 85% 100%, rgba(15, 23, 42, 0.02) 0%, transparent 65%);
+    radial-gradient(ellipse 70% 45% at 15% 0%, rgba(29, 78, 216, 0.03) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 40% at 85% 90%, rgba(15, 23, 42, 0.02) 0%, transparent 65%);
 }
 
 /* ── Mixed Typography System ─────────────────────────────── */
@@ -176,13 +179,14 @@ a:hover { color: var(--accent); }
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
   padding: 1.5rem;
-  backdrop-filter: blur(12px);
   box-shadow: var(--shadow-card);
-  transition: var(--transition);
+  transition: background-color 0.18s ease, border-color 0.18s ease;
 }
-.card:hover {
-  background: var(--bg-card-hover);
-  border-color: var(--border-strong);
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--border-strong);
+  }
 }
 
 /* ── Buttons ─────────────────────────────────────────────── */
@@ -757,8 +761,11 @@ tr:hover td { background: var(--glass); }
   overflow-x: hidden;
 }
 .landing-grid {
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 92vh;
   pointer-events: none;
   z-index: 0;
   background-image:
@@ -766,6 +773,7 @@ tr:hover td { background: var(--glass); }
     linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
   background-size: 64px 64px;
   mask-image: radial-gradient(ellipse 80% 70% at 50% 25%, #000 40%, transparent 100%);
+  contain: strict;
 }
 :root[data-theme="light"] .landing-grid {
   background-image:
@@ -775,9 +783,10 @@ tr:hover td { background: var(--glass); }
 
 .landing-nav {
   position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-  backdrop-filter: blur(18px);
+  backdrop-filter: blur(14px);
   background: var(--nav-bg);
   border-bottom: 1px solid var(--glass-border);
+  transform: translateZ(0);
 }
 .landing-nav-inner {
   max-width: 1240px; margin: 0 auto; padding: 0 1.5rem;
@@ -839,7 +848,6 @@ tr:hover td { background: var(--glass); }
   border-radius: var(--radius-xl);
   overflow: hidden;
   background: var(--bg-card);
-  backdrop-filter: blur(12px);
 }
 .hero-stat {
   text-align: center;
@@ -877,7 +885,7 @@ tr:hover td { background: var(--glass); }
   font-size: 0.78rem; color: var(--text-secondary); font-weight: 500;
 }
 
-.section { padding: 5rem 0; position: relative; z-index: 1; }
+.section { padding: 5rem 0; position: relative; z-index: 1; contain: layout style; }
 .section-alt {
   background: var(--glass);
   border-top: 1px solid var(--glass-border);
@@ -897,9 +905,9 @@ tr:hover td { background: var(--glass); }
 .pipeline-card-v2 {
   background: var(--bg-card); border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg); padding: 1.4rem;
-  transition: var(--transition);
+  contain: layout style;
+  transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
 }
-.pipeline-card-v2:hover { transform: translateY(-2px); border-color: var(--border-strong); box-shadow: var(--shadow-glow); }
 .pipeline-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.9rem; }
 .pipeline-num-v2 { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); letter-spacing: 0.14em; font-family: var(--font-mono), monospace; }
 .pipeline-icon-v2 {
@@ -914,10 +922,11 @@ tr:hover td { background: var(--glass); }
 .portal-card-v2 {
   background: var(--bg-card); border: 1px solid var(--glass-border);
   border-radius: var(--radius-xl); padding: 1.75rem;
-  transition: var(--transition); display: flex; flex-direction: column; gap: 1.25rem;
+  contain: layout style;
+  transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+  display: flex; flex-direction: column; gap: 1.25rem;
   box-shadow: var(--shadow-card);
 }
-.portal-card-v2:hover { transform: translateY(-3px); border-color: var(--border-strong); box-shadow: var(--shadow-glow); }
 .portal-card-top { display: flex; align-items: center; gap: 0.9rem; }
 .portal-emoji {
   width: 44px; height: 44px; border-radius: var(--radius-md);
@@ -934,9 +943,10 @@ tr:hover td { background: var(--glass); }
 .workflow-timeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; }
 .workflow-card {
   background: var(--bg-card); border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg); padding: 1.5rem; transition: var(--transition);
+  border-radius: var(--radius-lg); padding: 1.5rem;
+  contain: layout style;
+  transition: transform 0.18s ease, border-color 0.18s ease;
 }
-.workflow-card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
 .workflow-step-bubble {
   width: 44px; height: 44px; border-radius: 50%;
   background: var(--glass); border: 1px solid var(--border-strong);
@@ -956,13 +966,21 @@ tr:hover td { background: var(--glass); }
 .tech-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.15rem; }
 .tech-card {
   background: var(--bg-card); border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg); padding: 1.4rem; transition: var(--transition);
+  border-radius: var(--radius-lg); padding: 1.4rem;
+  contain: layout style;
+  transition: transform 0.18s ease, border-color 0.18s ease;
 }
-.tech-card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
 .tech-icon { margin-bottom: 0.7rem; color: var(--accent-light); display: flex; align-items: center; }
 .tech-category { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 0.25rem; }
 .tech-name { font-size: 0.98rem; font-weight: 600; margin-bottom: 0.35rem; }
 .tech-desc { font-size: 0.82rem; line-height: 1.55; margin: 0; }
+
+@media (hover: hover) and (pointer: fine) {
+  .pipeline-card-v2:hover { transform: translateY(-2px); border-color: var(--border-strong); box-shadow: var(--shadow-glow); }
+  .portal-card-v2:hover { transform: translateY(-3px); border-color: var(--border-strong); box-shadow: var(--shadow-glow); }
+  .workflow-card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+  .tech-card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+}
 
 .cta-banner {
   background: var(--bg-card);
@@ -1054,10 +1072,15 @@ tr:hover td { background: var(--glass); }
 }
 
 @media (max-width: 768px) {
+  body::before { display: none; }
+  .landing-nav { backdrop-filter: none; background: var(--bg-secondary); }
+  .mobile-topbar { backdrop-filter: none; }
+  .auth-card { backdrop-filter: none; background: var(--bg-elevated); padding: 1.5rem; }
+  .landing-grid { mask-image: none; opacity: 0.45; }
+  .portal-card-v2, .card, .cta-banner { box-shadow: none; background: var(--bg-elevated); }
   .nav-links-center { display: none; }
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
   .register-grid { grid-template-columns: 1fr; }
-  .auth-card { padding: 1.5rem; }
   .auth-card.auth-card-wide { width: 100%; }
   .footer-top { grid-template-columns: 1fr; gap: 1.75rem; }
   .footer-bottom { flex-direction: column; text-align: center; }
