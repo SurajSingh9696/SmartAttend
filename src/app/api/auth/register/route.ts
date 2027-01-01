@@ -22,7 +22,8 @@ export async function POST(req: Request) {
 
     await connectDB();
 
-    const existingUser = await User.findOne({ email });
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {
       return NextResponse.json({ error: 'Email already exists' }, { status: 400 });
     }
@@ -30,15 +31,15 @@ export async function POST(req: Request) {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     await User.create({
-      name,
-      email,
+      name: String(name).trim(),
+      email: normalizedEmail,
       password: hashedPassword,
       role: 'admin', // Force role to admin for public registration
       collegeProfile: {
-        code: collegeCode,
-        contactEmail: email,
-        contactPhone: collegePhone,
-        area: collegeArea,
+        code: String(collegeCode).trim(),
+        contactEmail: normalizedEmail,
+        contactPhone: String(collegePhone).trim(),
+        area: String(collegeArea).trim(),
         programs: collegePrograms,
       },
       isActive: true,

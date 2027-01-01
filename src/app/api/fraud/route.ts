@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   const entries = await Attendance.find({ status })
     .sort({ timestamp: -1 })
     .limit(limit)
-    .populate('studentId', 'rollNumber')
+    .populate({ path: 'studentId', select: 'rollNo userId', populate: { path: 'userId', select: 'name email' } })
     .lean();
   return NextResponse.json({ entries });
 }

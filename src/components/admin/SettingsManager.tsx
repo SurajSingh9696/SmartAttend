@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Building2, Clock, QrCode, MapPin, ShieldAlert, Save, Settings } from 'lucide-react';
+import { Building2, Clock, QrCode, MapPin, ShieldAlert, Save, Settings, Pencil, X } from 'lucide-react';
 
 interface CollegeProfileData {
   name?: string;
@@ -18,6 +18,9 @@ interface CollegeProfileData {
 export default function SettingsManager() {
   const [collegeProfile, setCollegeProfile] = useState<CollegeProfileData | null>(null);
   const [profileLoading, setProfileLoading] = useState(true);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileForm, setProfileForm] = useState({ name: '', code: '', contactEmail: '', contactPhone: '', area: '' });
   const [loadingSettings, setLoadingSettings] = useState(true);
 
   const [windowBefore, setWindowBefore] = useState(10);
@@ -42,6 +45,13 @@ export default function SettingsManager() {
         if (profRes.ok) {
           const data = await profRes.json();
           setCollegeProfile(data.college);
+          setProfileForm({
+            name: data.college?.name || '',
+            code: data.college?.collegeProfile?.code || '',
+            contactEmail: data.college?.collegeProfile?.contactEmail || data.college?.email || '',
+            contactPhone: data.college?.collegeProfile?.contactPhone || '',
+            area: data.college?.collegeProfile?.area || '',
+          });
         }
         if (setRes.ok) {
           const data = await setRes.json();
@@ -75,6 +85,27 @@ export default function SettingsManager() {
       .map((p) => `${p.degree}${p.branches?.length ? ` (${p.branches.join(', ')})` : ''}`)
       .join(' | ');
   };
+
+  async function saveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingProfile(true);
+    try {
+      const res = await fetch('/api/admin/college-profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(profileForm),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update profile');
+      setCollegeProfile(data.college);
+      setEditingProfile(false);
+      toast.success('Institution profile updated');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save profile');
+    } finally {
+      setSavingProfile(false);
+    }
+  }
 
   async function save() {
     if (fraudThreshold <= riskThreshold) {
@@ -122,11 +153,52 @@ export default function SettingsManager() {
       </div>
 
       <div className="card" style={{ marginBottom: '1.5rem' }}>
-        <h3 style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <Building2 size={18} style={{ color: 'var(--accent-light)' }} /> Institution Profile
-        </h3>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
+          <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Building2 size={18} style={{ color: 'var(--accent-light)' }} /> Institution Profile
+          </h3>
+          {!profileLoading && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setEditingProfile((prev) => !prev)}
+            >
+              {editingProfile ? <><X size={13} /> Cancel</> : <><Pencil size={13} /> Edit Profile</>}
+            </button>
+          )}
+        </div>
         {profileLoading ? (
           <div style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Loading institution profile...</div>
+        ) : editingProfile ? (
+          <form onSubmit={saveProfile} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <div className="grid-3" style={{ gap: '0.75rem' }}>
+              <div className="form-group">
+                <label className="form-label">College Name</label>
+                <input className="input" required value={profileForm.name} onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">College Code</label>
+                <input className="input mono" value={profileForm.code} onChange={(e) => setProfileForm({ ...profileForm, code: e.target.value })} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Contact Email</label>
+                <input className="input" type="email" value={profileForm.contactEmail} onChange={(e) => setProfileForm({ ...profileForm, contactEmail: e.target.value })} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Contact Phone</label>
+                <input className="input mono" value={profileForm.contactPhone} onChange={(e) => setProfileForm({ ...profileForm, contactPhone: e.target.value })} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Campus Area</label>
+                <input className="input" value={profileForm.area} onChange={(e) => setProfileForm({ ...profileForm, area: e.target.value })} />
+              </div>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="submit" className="btn btn-primary btn-sm" disabled={savingProfile}>
+                {savingProfile ? <><span className="spinner" /> Saving...</> : <><Save size={14} /> Save Profile</>}
+              </button>
+            </div>
+          </form>
         ) : (
           <div className="grid-3">
             <div>

@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
-import { CalendarClock, Zap, Plus, Trash2, Radio, Clock, MapPin, User, X } from 'lucide-react';
+import { CalendarClock, Zap, Plus, Trash2, Radio, Clock, MapPin, User, X, Pencil } from 'lucide-react';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const TIMES = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
@@ -34,10 +34,15 @@ export default function TimetableManager() {
   const [classes, setClasses] = useState<ClassOption[]>([]);
   const [teachers, setTeachers] = useState<TeacherOption[]>([]);
   const [selectedClass, setSelectedClass] = useState('');
+  const [mobileDay, setMobileDay] = useState<number>(() => {
+    const today = new Date().getDay();
+    return today === 0 ? 1 : today;
+  });
   const [timetable, setTimetable] = useState<SlotData[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [showModal, setShowModal] = useState(false);
+  const [editingSlotId, setEditingSlotId] = useState<string | null>(null);
   const [activeSlot, setActiveSlot] = useState<SlotData | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
@@ -50,38 +55,40 @@ export default function TimetableManager() {
   });
 
   useEffect(() => {
-    fetchInitialData();
+    let ignore = false;
+    const params = new URLSearchParams(window.location.search);
+    const requestedClassId = params.get('classId');
+
+    Promise.all([fetch('/api/classes'), fetch('/api/admin/users')])
+      .then(async ([clsRes, usersRes]) => {
+        const clsData = await clsRes.json();
+        const usersData = await usersRes.json();
+        if (ignore) return;
+        const clsList: ClassOption[] = clsData.classes || [];
+        setClasses(clsList);
+        setTeachers(usersData.teachers || []);
+
+        if (requestedClassId && clsList.some((c) => c._id === requestedClassId)) {
+          setSelectedClass(requestedClassId);
+        } else if (clsList.length > 0) {
+          setSelectedClass(clsList[0]._id);
+        } else {
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!ignore) {
+          toast.error('Failed to load classes and faculty');
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      ignore = true;
+    };
   }, []);
 
-  useEffect(() => {
-    if (selectedClass) fetchTimetable(selectedClass);
-  }, [selectedClass]);
-
-  async function fetchInitialData() {
-    try {
-      const [clsRes, usersRes] = await Promise.all([
-        fetch('/api/classes'),
-        fetch('/api/admin/users'),
-      ]);
-      const clsData = await clsRes.json();
-      const usersData = await usersRes.json();
-
-      const clsList = clsData.classes || [];
-      setClasses(clsList);
-      setTeachers(usersData.teachers || []);
-
-      if (clsList.length > 0) {
-        setSelectedClass(clsList[0]._id);
-      } else {
-        setLoading(false);
-      }
-    } catch {
-      toast.error('Failed to load classes and faculty');
-      setLoading(false);
-    }
-  }
-
-  async function fetchTimetable(classId: string) {
+  const fetchTimetable = async (classId: string) => {
     setLoading(true);
     try {
       const res = await fetch(`/api/timetable?classId=${classId}`);
@@ -92,29 +99,82 @@ export default function TimetableManager() {
     } finally {
       setLoading(false);
     }
+  };
+
+  useEffect(() => {
+    if (!selectedClass) return;
+    let ignore = false;
+    fetch(`/api/timetable?classId=${selectedClass}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!ignore) setTimetable(data.slots || []);
+      })
+      .catch(() => {
+        if (!ignore) toast.error('Failed to fetch timetable');
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [selectedClass]);
+
+  function openCreateModal(day = mobileDay, startTime = '09:00') {
+    const nextHour = `${String(Math.min(23, parseInt(startTime, 10) + 1)).padStart(2, '0')}:00`;
+    setEditingSlotId(null);
+    setFormData({
+      subject: '',
+      teacherId: teachers[0]?.teacherId || '',
+      room: '',
+      dayOfWeek: day,
+      startTime,
+      endTime: nextHour,
+    });
+    setShowModal(true);
   }
 
-  async function handleAddSlot(e: React.FormEvent) {
+  function openEditModal(slot: SlotData) {
+    setActiveSlot(null);
+    setEditingSlotId(slot._id);
+    setFormData({
+      subject: slot.subject,
+      teacherId: slot.teacherId || teachers[0]?.teacherId || '',
+      room: slot.room,
+      dayOfWeek: slot.dayOfWeek,
+      startTime: slot.startTime,
+      endTime: slot.endTime,
+    });
+    setShowModal(true);
+  }
+
+  async function handleSaveSlot(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedClass) return toast.error('Please create or select a class first');
     setSubmitting(true);
     try {
-      const payload = { ...formData, classId: selectedClass, isActive: true };
-      const res = await fetch('/api/timetable', {
-        method: 'POST',
+      const url = editingSlotId ? `/api/timetable/${editingSlotId}` : '/api/timetable';
+      const method = editingSlotId ? 'PATCH' : 'POST';
+      const payload = editingSlotId
+        ? formData
+        : { ...formData, classId: selectedClass, isActive: true };
+
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
       if (res.ok) {
-        toast.success('Timetable slot added');
+        toast.success(editingSlotId ? 'Timetable slot updated' : 'Timetable slot added');
         setShowModal(false);
+        setEditingSlotId(null);
         fetchTimetable(selectedClass);
       } else {
         const data = await res.json();
-        toast.error(data.error || 'Failed to add slot');
+        toast.error(data.error || 'Failed to save slot');
       }
     } catch {
-      toast.error('Error adding slot');
+      toast.error('Error saving slot');
     } finally {
       setSubmitting(false);
     }
@@ -160,16 +220,24 @@ export default function TimetableManager() {
     const hourKey = `${slot.startTime.slice(0, 2)}:00`;
     if (!gridMap[slot.dayOfWeek]) gridMap[slot.dayOfWeek] = {};
     const matchedTeacher = teachers.find((t) => t.teacherId === String(slot.teacherId));
-    gridMap[slot.dayOfWeek][slot.startTime] = {
+    const enriched = {
       ...slot,
       teacherName: slot.teacherName || matchedTeacher?.name || 'Faculty',
     };
+    gridMap[slot.dayOfWeek][slot.startTime] = enriched;
     if (!gridMap[slot.dayOfWeek][hourKey]) {
-      gridMap[slot.dayOfWeek][hourKey] = gridMap[slot.dayOfWeek][slot.startTime];
+      gridMap[slot.dayOfWeek][hourKey] = enriched;
     }
   });
 
   const displayDays = [1, 2, 3, 4, 5, 6];
+  const mobileDaySlots = timetable
+    .filter((s) => s.dayOfWeek === mobileDay)
+    .sort((a, b) => a.startTime.localeCompare(b.startTime))
+    .map((s) => ({
+      ...s,
+      teacherName: s.teacherName || teachers.find((t) => t.teacherId === String(s.teacherId))?.name || 'Faculty',
+    }));
 
   return (
     <div className="main-content animate-fade-in">
@@ -186,14 +254,7 @@ export default function TimetableManager() {
             {classes.length === 0 && <option value="">No classes</option>}
             {classes.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
           </select>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => {
-              setFormData({ subject: '', teacherId: teachers[0]?.teacherId || '', room: '', dayOfWeek: 1, startTime: '09:00', endTime: '10:00' });
-              setShowModal(true);
-            }}
-          >
+          <button type="button" className="btn btn-primary" onClick={() => openCreateModal()}>
             <Plus size={16} /> Add Slot
           </button>
         </div>
@@ -202,12 +263,12 @@ export default function TimetableManager() {
       <div className="alert alert-info" style={{ marginBottom: '1.5rem' }}>
         <Zap size={16} style={{ flexShrink: 0, marginTop: 2, color: 'var(--accent-light)' }} />
         <div style={{ fontSize: '0.84rem' }}>
-          Schedule updates apply <strong>immediately</strong>. Click any slot to inspect, manually open/close its attendance window, or remove it.
+          Schedule updates apply <strong>immediately</strong>. Tap any slot to edit, manually open/close its attendance window, or remove it.
         </div>
       </div>
 
-      {/* Desktop/Laptop Weekly Grid */}
-      <div className="card" style={{ padding: 0, opacity: loading ? 0.65 : 1 }}>
+      {/* Desktop / Laptop Weekly Grid */}
+      <div className="card timetable-desktop-grid" style={{ padding: 0, opacity: loading ? 0.65 : 1 }}>
         <div className="table-wrapper" style={{ border: 'none', borderRadius: 'var(--radius-lg)' }}>
           <table style={{ minWidth: 760 }}>
             <thead>
@@ -239,7 +300,7 @@ export default function TimetableManager() {
                               cursor: 'pointer',
                               border: `1px solid ${slot.attendanceWindowOpen ? 'rgba(16, 185, 129, 0.35)' : 'rgba(59, 130, 246, 0.22)'}`,
                               color: 'var(--text-primary)',
-                              transition: 'var(--transition)',
+                              transition: 'background-color 0.18s ease, border-color 0.18s ease',
                             }}
                           >
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.25rem' }}>
@@ -270,18 +331,7 @@ export default function TimetableManager() {
                               cursor: 'pointer',
                               opacity: 0.45,
                             }}
-                            onClick={() => {
-                              const nextHour = String(Math.min(23, parseInt(time, 10) + 1)).padStart(2, '0') + ':00';
-                              setFormData({
-                                subject: '',
-                                teacherId: teachers[0]?.teacherId || '',
-                                room: '',
-                                dayOfWeek: day,
-                                startTime: time,
-                                endTime: nextHour,
-                              });
-                              setShowModal(true);
-                            }}
+                            onClick={() => openCreateModal(day, time)}
                           >
                             <Plus size={14} />
                           </button>
@@ -296,17 +346,77 @@ export default function TimetableManager() {
         </div>
       </div>
 
-      {/* Add Slot Modal */}
+      {/* Mobile Day Agenda View */}
+      <div className="timetable-mobile-agenda">
+        <div style={{ display: 'flex', gap: '0.4rem', overflowX: 'auto', paddingBottom: '0.5rem', marginBottom: '0.75rem' }}>
+          {displayDays.map((d) => (
+            <button
+              key={d}
+              type="button"
+              className={`btn btn-sm ${mobileDay === d ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setMobileDay(d)}
+              style={{ flex: '1 0 auto' }}
+            >
+              {DAYS[d]}
+            </button>
+          ))}
+        </div>
+
+        {loading ? (
+          <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
+            <span className="spinner" />
+          </div>
+        ) : mobileDaySlots.length === 0 ? (
+          <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
+            <p style={{ marginBottom: '0.75rem' }}>No lectures scheduled for {DAYS[mobileDay]}.</p>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => openCreateModal(mobileDay, '09:00')}>
+              <Plus size={14} /> Add {DAYS[mobileDay]} Slot
+            </button>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+            {mobileDaySlots.map((slot) => (
+              <button
+                key={slot._id}
+                type="button"
+                className="card"
+                onClick={() => setActiveSlot(slot)}
+                style={{
+                  width: '100%',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  borderColor: slot.attendanceWindowOpen ? 'rgba(16, 185, 129, 0.35)' : 'var(--glass-border)',
+                  padding: '1rem',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
+                  <span style={{ fontWeight: 600, fontSize: '0.96rem' }}>{slot.subject}</span>
+                  <span className={`badge ${slot.attendanceWindowOpen ? 'badge-success' : 'badge-neutral'}`}>
+                    {slot.attendanceWindowOpen ? 'Live' : 'Closed'}
+                  </span>
+                </div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.2rem' }}>{slot.teacherName}</div>
+                <div className="mono" style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                  {slot.startTime} – {slot.endTime} &middot; Room {slot.room}
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Add / Edit Slot Modal */}
       {showModal && (
         <div className="modal-overlay" onClick={() => setShowModal(false)}>
           <div className="modal-card" style={{ maxWidth: 420 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-              <h3 style={{ margin: 0 }}>Add Timetable Slot</h3>
+              <h3 style={{ margin: 0 }}>{editingSlotId ? 'Edit Timetable Slot' : 'Add Timetable Slot'}</h3>
               <button type="button" onClick={() => setShowModal(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
                 <X size={18} />
               </button>
             </div>
-            <form onSubmit={handleAddSlot} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <form onSubmit={handleSaveSlot} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
               <div className="form-group">
                 <label className="form-label">Subject Name</label>
                 <input className="input" required placeholder="e.g. Database Systems" value={formData.subject} onChange={(e) => setFormData({ ...formData, subject: e.target.value })} />
@@ -343,7 +453,7 @@ export default function TimetableManager() {
               <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'flex-end', marginTop: '0.4rem' }}>
                 <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>Cancel</button>
                 <button type="submit" className="btn btn-primary" disabled={submitting}>
-                  {submitting ? <><span className="spinner" /> Saving...</> : 'Save Slot'}
+                  {submitting ? <><span className="spinner" /> Saving...</> : editingSlotId ? 'Update Slot' : 'Save Slot'}
                 </button>
               </div>
             </form>
@@ -382,13 +492,18 @@ export default function TimetableManager() {
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'space-between' }}>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleToggleWindow(activeSlot)}>
-                <Radio size={14} /> {activeSlot.attendanceWindowOpen ? 'Close Window' : 'Open Window (20m)'}
+                <Radio size={14} /> {activeSlot.attendanceWindowOpen ? 'Close Window' : 'Open (20m)'}
               </button>
-              <button type="button" className="btn btn-danger btn-sm" onClick={() => handleDeleteSlot(activeSlot._id)}>
-                <Trash2 size={14} /> Delete Slot
-              </button>
+              <div style={{ display: 'flex', gap: '0.4rem' }}>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => openEditModal(activeSlot)}>
+                  <Pencil size={13} /> Edit
+                </button>
+                <button type="button" className="btn btn-danger btn-sm" onClick={() => handleDeleteSlot(activeSlot._id)}>
+                  <Trash2 size={14} /> Delete
+                </button>
+              </div>
             </div>
           </div>
         </div>

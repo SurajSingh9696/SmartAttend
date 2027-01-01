@@ -1071,7 +1071,11 @@ tr:hover td { background: var(--glass); }
   }
 }
 
+.timetable-mobile-agenda { display: none; }
+
 @media (max-width: 768px) {
+  .timetable-desktop-grid { display: none; }
+  .timetable-mobile-agenda { display: block; }
   body::before { display: none; }
   .landing-nav { backdrop-filter: none; background: var(--bg-secondary); }
   .mobile-topbar { backdrop-filter: none; }

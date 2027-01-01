@@ -14,42 +14,93 @@ interface ClassData {
   totalStudents: number;
 }
 
+interface TeacherOption {
+  teacherId: string;
+  name: string;
+  email: string;
+  department?: string;
+}
+
 export default function ClassesManager() {
   const [classes, setClasses] = useState<ClassData[]>([]);
+  const [teachers, setTeachers] = useState<TeacherOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editingClass, setEditingClass] = useState<ClassData | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ClassData | null>(null);
-  const [formData, setFormData] = useState({ name: '', department: '', semester: 1 });
+  const [formData, setFormData] = useState({
+    name: '',
+    department: '',
+    semester: 1,
+    teachers: [] as string[],
+  });
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    fetchClasses();
-  }, []);
-
-  async function fetchClasses() {
+  const fetchClasses = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/classes');
-      const data = await res.json();
-      setClasses(data.classes || []);
+      const [clsRes, usersRes] = await Promise.all([
+        fetch('/api/classes'),
+        fetch('/api/admin/users'),
+      ]);
+      const clsData = await clsRes.json();
+      setClasses(clsData.classes || []);
+      if (usersRes.ok) {
+        const usersData = await usersRes.json();
+        setTeachers(usersData.teachers || []);
+      }
     } catch {
       toast.error('Failed to fetch classes');
     } finally {
       setLoading(false);
     }
-  }
+  };
+
+  useEffect(() => {
+    let ignore = false;
+    Promise.all([fetch('/api/classes'), fetch('/api/admin/users')])
+      .then(async ([clsRes, usersRes]) => {
+        const clsData = await clsRes.json();
+        const usersData = usersRes.ok ? await usersRes.json() : { teachers: [] };
+        if (ignore) return;
+        setClasses(clsData.classes || []);
+        setTeachers(usersData.teachers || []);
+      })
+      .catch(() => {
+        if (!ignore) toast.error('Failed to fetch classes');
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   function openCreate() {
     setEditingClass(null);
-    setFormData({ name: '', department: '', semester: 1 });
+    setFormData({ name: '', department: '', semester: 1, teachers: [] });
     setShowModal(true);
   }
 
   function openEdit(cls: ClassData) {
     setEditingClass(cls);
-    setFormData({ name: cls.name, department: cls.department, semester: cls.semester });
+    setFormData({
+      name: cls.name,
+      department: cls.department,
+      semester: cls.semester,
+      teachers: (cls.teachers || []).map((t) => String(t)),
+    });
     setShowModal(true);
+  }
+
+  function toggleTeacher(teacherId: string) {
+    setFormData((prev) => ({
+      ...prev,
+      teachers: prev.teachers.includes(teacherId)
+        ? prev.teachers.filter((id) => id !== teacherId)
+        : [...prev.teachers, teacherId],
+    }));
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -102,7 +153,7 @@ export default function ClassesManager() {
             <School size={24} style={{ color: 'var(--accent-light)' }} />
             <span>Class <span className="serif-accent">Management</span></span>
           </h1>
-          <p>Organize academic sections, cohorts, and timetable assignments</p>
+          <p>Organize academic sections, cohorts, faculty assignments, and timetables</p>
         </div>
         <button type="button" className="btn btn-primary" onClick={openCreate}>
           <Plus size={16} /> Create Class
@@ -125,58 +176,71 @@ export default function ClassesManager() {
         </div>
       ) : (
         <div className="grid-2">
-          {classes.map((cls) => (
-            <div key={cls._id} className="card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem', marginBottom: '1rem' }}>
-                <div>
-                  <h3 style={{ fontSize: '1.12rem' }}>{cls.name}</h3>
-                  <p style={{ margin: '0.15rem 0 0', fontSize: '0.84rem' }}>
-                    {cls.department} &middot; Semester {cls.semester}
-                  </p>
-                </div>
-                <div style={{ display: 'flex', gap: '0.4rem' }}>
-                  <button type="button" className="btn btn-sm btn-secondary" title="Edit class" onClick={() => openEdit(cls)}>
-                    <Pencil size={13} />
-                  </button>
-                  <button type="button" className="btn btn-sm btn-danger" title="Delete class" onClick={() => setDeleteTarget(cls)}>
-                    <Trash2 size={13} />
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid-2" style={{ gap: '0.75rem', marginBottom: '1rem' }}>
-                <div style={{ padding: '0.75rem', background: 'var(--glass)', borderRadius: 'var(--radius-md)', border: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                  <Users size={18} style={{ color: 'var(--accent-light)' }} />
-                  <div>
-                    <div className="font-display" style={{ fontWeight: 700, fontSize: '1.2rem' }}>{cls.totalStudents || cls.students?.length || 0}</div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Students</div>
+          {classes.map((cls) => {
+            const assignedNames = (cls.teachers || [])
+              .map((tid) => teachers.find((t) => t.teacherId === String(tid))?.name)
+              .filter(Boolean);
+            return (
+              <div key={cls._id} className="card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem', marginBottom: '1rem' }}>
+                  <div style={{ minWidth: 0 }}>
+                    <h3 style={{ fontSize: '1.12rem' }}>{cls.name}</h3>
+                    <p style={{ margin: '0.15rem 0 0', fontSize: '0.84rem' }}>
+                      {cls.department} &middot; Semester {cls.semester}
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.4rem', flexShrink: 0 }}>
+                    <button type="button" className="btn btn-sm btn-secondary" title="Edit class & assign faculty" onClick={() => openEdit(cls)}>
+                      <Pencil size={13} />
+                    </button>
+                    <button type="button" className="btn btn-sm btn-danger" title="Delete class" onClick={() => setDeleteTarget(cls)}>
+                      <Trash2 size={13} />
+                    </button>
                   </div>
                 </div>
-                <div style={{ padding: '0.75rem', background: 'var(--glass)', borderRadius: 'var(--radius-md)', border: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                  <Presentation size={18} style={{ color: 'var(--cyan)' }} />
-                  <div>
-                    <div className="font-display" style={{ fontWeight: 700, fontSize: '1.2rem' }}>{cls.teachers?.length || 0}</div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Faculty</div>
+
+                <div className="grid-2" style={{ gap: '0.75rem', marginBottom: assignedNames.length > 0 ? '0.85rem' : '1rem' }}>
+                  <div style={{ padding: '0.75rem', background: 'var(--glass)', borderRadius: 'var(--radius-md)', border: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                    <Users size={18} style={{ color: 'var(--accent-light)' }} />
+                    <div>
+                      <div className="font-display" style={{ fontWeight: 700, fontSize: '1.2rem' }}>{cls.totalStudents || cls.students?.length || 0}</div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Students</div>
+                    </div>
+                  </div>
+                  <div style={{ padding: '0.75rem', background: 'var(--glass)', borderRadius: 'var(--radius-md)', border: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                    <Presentation size={18} style={{ color: 'var(--cyan)' }} />
+                    <div>
+                      <div className="font-display" style={{ fontWeight: 700, fontSize: '1.2rem' }}>{cls.teachers?.length || 0}</div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Faculty</div>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <Link href="/admin/timetable" className="btn btn-secondary btn-sm" style={{ flex: 1 }}>
-                  <CalendarClock size={14} /> Manage Timetable
-                </Link>
+                {assignedNames.length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '1rem' }}>
+                    {assignedNames.map((n) => (
+                      <span key={n} className="badge badge-neutral">{n}</span>
+                    ))}
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <Link href={`/admin/timetable?classId=${cls._id}`} className="btn btn-secondary btn-sm" style={{ flex: 1 }}>
+                    <CalendarClock size={14} /> Manage Timetable
+                  </Link>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
       {/* Create / Edit Modal */}
       {showModal && (
         <div className="modal-overlay" onClick={() => setShowModal(false)}>
-          <div className="modal-card" style={{ maxWidth: 420 }} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-card" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-              <h3 style={{ margin: 0 }}>{editingClass ? 'Edit Class' : 'Create New Class'}</h3>
+              <h3 style={{ margin: 0 }}>{editingClass ? 'Edit Class & Faculty' : 'Create New Class'}</h3>
               <button type="button" onClick={() => setShowModal(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
                 <X size={18} />
               </button>
@@ -186,14 +250,38 @@ export default function ClassesManager() {
                 <label className="form-label">Class Name</label>
                 <input className="input" required placeholder="e.g. CSE-A" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
               </div>
-              <div className="form-group">
-                <label className="form-label">Department</label>
-                <input className="input" required placeholder="e.g. Computer Science" value={formData.department} onChange={(e) => setFormData({ ...formData, department: e.target.value })} />
+              <div className="grid-2" style={{ gap: '0.75rem' }}>
+                <div className="form-group">
+                  <label className="form-label">Department</label>
+                  <input className="input" required placeholder="e.g. Computer Science" value={formData.department} onChange={(e) => setFormData({ ...formData, department: e.target.value })} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Semester</label>
+                  <input className="input mono" type="number" min="1" max="10" required value={formData.semester} onChange={(e) => setFormData({ ...formData, semester: Number(e.target.value) })} />
+                </div>
               </div>
-              <div className="form-group">
-                <label className="form-label">Semester</label>
-                <input className="input mono" type="number" min="1" max="10" required value={formData.semester} onChange={(e) => setFormData({ ...formData, semester: Number(e.target.value) })} />
-              </div>
+
+              {teachers.length > 0 && (
+                <div className="form-group">
+                  <label className="form-label">Assign Faculty</label>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.45rem', maxHeight: 160, overflowY: 'auto' }}>
+                    {teachers.map((t) => {
+                      const checked = formData.teachers.includes(t.teacherId);
+                      return (
+                        <label key={t.teacherId} className="branch-item" style={{ fontSize: '0.82rem' }}>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleTeacher(t.teacherId)}
+                          />
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
                 <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>Cancel</button>
                 <button type="submit" className="btn btn-primary" disabled={submitting}>
